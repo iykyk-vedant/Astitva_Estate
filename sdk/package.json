@@ -1,0 +1,54 @@
+{
+  "name": "astitva-solana-rwa-sdk",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "TypeScript SDK for the Astitva Solana RWA registry protocol",
+  "keywords": ["solana", "anchor", "rwa", "real-world-assets", "registry"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iykyk-vedant/Astitva-Solana_RWA_Protocal.git",
+    "directory": "sdk"
+  },
+  "homepage": "https://github.com/iykyk-vedant/Astitva-Solana_RWA_Protocal#readme",
+  "bugs": {
+    "url": "https://github.com/iykyk-vedant/Astitva-Solana_RWA_Protocal/issues"
+  },
+  "files": [
+    "README.md",
+    "dist/index.js",
+    "dist/index.d.ts",
+    "dist/client.js",
+    "dist/client.d.ts",
+    "dist/distribution.js",
+    "dist/distribution.d.ts",
+    "dist/property.js",
+    "dist/property.d.ts"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./distribution": {
+      "types": "./dist/distribution.d.ts",
+      "require": "./dist/distribution.js",
+      "default": "./dist/distribution.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test": "ts-mocha -p ../tsconfig.json -t 100000 ../tests/sdk.ts",
+    "typecheck": "tsc --noEmit -p ../tsconfig.sdk.json",
+    "generate:merkle-vector": "ts-node -P ../tsconfig.json src/generate-merkle-vector.ts",
+    "demo": "ts-node -P ../tsconfig.json src/demo.ts"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.31.1",
+    "@noble/hashes": "^1.8.0",
+    "@solana/web3.js": "^1.98.4"
+  }
+}

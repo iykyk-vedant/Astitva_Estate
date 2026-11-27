@@ -1,0 +1,29 @@
+{
+  "specification": "indian-rwa-distribution-receipt-v2 (RFC 9162 tree shape)",
+  "leafEncoding": "UTF-8 domain prefix with NUL, fixed-width raw keys, unsigned integers little-endian, ASCII currency, decimals u8",
+  "nodeEncoding": "leaf = SHA-256(0x00 || canonical receipt); internal = SHA-256(0x01 || left || right); ordered RFC 9162 split at largest power of two less than tree size; final set root = SHA-256(0x02 || u64le(leaf count) || RFC 9162 tree hash); proof carries index and leaf count",
+  "receipt": {
+    "programIdHex": "0101010101010101010101010101010101010101010101010101010101010101",
+    "assetHex": "0202020202020202020202020202020202020202020202020202020202020202",
+    "epochId": "17",
+    "investorRefHex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+    "gross": "12500",
+    "withheld": "1250",
+    "net": "11250",
+    "currencyCode": "INR",
+    "decimals": 2,
+    "nonce": "1"
+  },
+  "canonicalBytesHex": "696e6469616e2d7277613a646973747269627574696f6e2d726563656970743a7632000101010101010101010101010101010101010101010101010101010101010101020202020202020202020202020202020202020202020202020202020202020211000000000000000b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0bd430000000000000e204000000000000f22b000000000000494e52020100000000000000",
+  "leafHashHex": "069f2f4d8aeab2cdf7a1c6a247e2cc98ba52b96d1e4221d574f8bea9653bc5c0",
+  "rootHex": "e6bf3f7750b443d59b311d08214a41669fc185df76dd04716d9c01b11bc6d4d3",
+  "proof": {
+    "leafIndex": 1,
+    "leafCount": 3,
+    "siblingsHex": [
+      "43a736f89f1b684c877b2e398b4161acb6c1a9f517081bd782ba537e71e5c95a",
+      "ea7b79fbe953e370870588b0fcaca721e8a4d79bc53bbd6c66b856cad96f6208"
+    ]
+  },
+  "tamperedNet": "11249"
+}

@@ -1,0 +1,2796 @@
+{
+  "address": "Bt9HpxHpiTwTg4iJpEn3hKKktakc6scc1hZNAdLKYwQs",
+  "metadata": {
+    "name": "indian_rwa_registry",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Composable fictional RWA registry demonstration for Solana"
+  },
+  "instructions": [
+    {
+      "name": "add_document_version",
+      "discriminator": [
+        14,
+        166,
+        96,
+        92,
+        156,
+        212,
+        253,
+        6
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "asset"
+          ]
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "account",
+                "path": "asset.asset_id",
+                "account": "AssetRegistry"
+              }
+            ]
+          }
+        },
+        {
+          "name": "document",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  111,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              },
+              {
+                "kind": "arg",
+                "path": "document_key"
+              },
+              {
+                "kind": "arg",
+                "path": "version"
+              }
+            ]
+          }
+        },
+        {
+          "name": "previous_document",
+          "optional": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "document_key",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "version",
+          "type": "u64"
+        },
+        {
+          "name": "document_type",
+          "type": {
+            "defined": {
+              "name": "DocumentType"
+            }
+          }
+        },
+        {
+          "name": "document_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "manifest_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "attest_document",
+      "discriminator": [
+        138,
+        67,
+        39,
+        48,
+        201,
+        182,
+        109,
+        122
+      ],
+      "accounts": [
+        {
+          "name": "verifier",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "authorization"
+          ]
+        },
+        {
+          "name": "authorization",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  101,
+                  114,
+                  105,
+                  102,
+                  105,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "document.asset",
+                "account": "DocumentVersion"
+              },
+              {
+                "kind": "account",
+                "path": "verifier"
+              }
+            ]
+          }
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.issuer",
+                "account": "AssetRegistry"
+              },
+              {
+                "kind": "account",
+                "path": "asset.asset_id",
+                "account": "AssetRegistry"
+              }
+            ]
+          },
+          "relations": [
+            "authorization"
+          ]
+        },
+        {
+          "name": "document",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  111,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              },
+              {
+                "kind": "account",
+                "path": "document.document_key",
+                "account": "DocumentVersion"
+              },
+              {
+                "kind": "account",
+                "path": "document.version",
+                "account": "DocumentVersion"
+              }
+            ]
+          }
+        },
+        {
+          "name": "attestation",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  116,
+                  116,
+                  101,
+                  115,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "document"
+              },
+              {
+                "kind": "account",
+                "path": "verifier"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "review_commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "outcome",
+          "type": {
+            "defined": {
+              "name": "AttestationOutcome"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "authorize_registrar",
+      "discriminator": [
+        8,
+        55,
+        54,
+        124,
+        223,
+        223,
+        39,
+        93
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "asset"
+          ]
+        },
+        {
+          "name": "registrar"
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "account",
+                "path": "asset.asset_id",
+                "account": "AssetRegistry"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authorization",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              },
+              {
+                "kind": "account",
+                "path": "registrar"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "authorize_verifier",
+      "discriminator": [
+        199,
+        243,
+        63,
+        75,
+        152,
+        222,
+        197,
+        68
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "asset"
+          ]
+        },
+        {
+          "name": "verifier"
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "account",
+                "path": "asset.asset_id",
+                "account": "AssetRegistry"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authorization",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  101,
+                  114,
+                  105,
+                  102,
+                  105,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              },
+              {
+                "kind": "account",
+                "path": "verifier"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "scope",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "close_offering",
+      "discriminator": [
+        31,
+        189,
+        68,
+        162,
+        227,
+        165,
+        54,
+        124
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "signer": true,
+          "relations": [
+            "offering"
+          ]
+        },
+        {
+          "name": "offering",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offering.asset",
+                "account": "Offering"
+              },
+              {
+                "kind": "account",
+                "path": "offering.offering_id",
+                "account": "Offering"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_asset",
+      "discriminator": [
+        28,
+        42,
+        120,
+        51,
+        7,
+        38,
+        156,
+        136
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "asset",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "arg",
+                "path": "asset_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "asset_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "metadata_commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create_distribution_epoch",
+      "discriminator": [
+        242,
+        211,
+        111,
+        4,
+        29,
+        228,
+        181,
+        7
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "asset"
+          ]
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "account",
+                "path": "asset.asset_id",
+                "account": "AssetRegistry"
+              }
+            ]
+          }
+        },
+        {
+          "name": "epoch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  112,
+                  111,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              },
+              {
+                "kind": "arg",
+                "path": "epoch_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "epoch_id",
+          "type": "u64"
+        },
+        {
+          "name": "currency_code",
+          "type": {
+            "array": [
+              "u8",
+              3
+            ]
+          }
+        },
+        {
+          "name": "decimals",
+          "type": "u8"
+        },
+        {
+          "name": "record_date",
+          "type": "i64"
+        },
+        {
+          "name": "snapshot_commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "gross",
+          "type": "u64"
+        },
+        {
+          "name": "expenses_and_reserves",
+          "type": "u64"
+        },
+        {
+          "name": "distributable",
+          "type": "u64"
+        },
+        {
+          "name": "total_withheld",
+          "type": "u64"
+        },
+        {
+          "name": "total_net",
+          "type": "u64"
+        },
+        {
+          "name": "merkle_root",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "evidence_manifest_commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "create_offering",
+      "discriminator": [
+        48,
+        254,
+        213,
+        82,
+        85,
+        141,
+        15,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "asset"
+          ]
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "account",
+                "path": "asset.asset_id",
+                "account": "AssetRegistry"
+              }
+            ]
+          }
+        },
+        {
+          "name": "offering",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              },
+              {
+                "kind": "arg",
+                "path": "offering_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "offering_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "fiscal_period",
+          "type": {
+            "array": [
+              "u8",
+              16
+            ]
+          }
+        },
+        {
+          "name": "terms_commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "administrative_offeree_limit",
+          "type": {
+            "option": "u32"
+          }
+        }
+      ]
+    },
+    {
+      "name": "finalize_distribution_epoch",
+      "discriminator": [
+        232,
+        116,
+        182,
+        78,
+        46,
+        33,
+        30,
+        59
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "signer": true,
+          "relations": [
+            "epoch"
+          ]
+        },
+        {
+          "name": "epoch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  112,
+                  111,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "epoch.asset",
+                "account": "DistributionEpoch"
+              },
+              {
+                "kind": "account",
+                "path": "epoch.epoch_id",
+                "account": "DistributionEpoch"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "record_correction",
+      "discriminator": [
+        224,
+        81,
+        9,
+        23,
+        89,
+        120,
+        184,
+        2
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "epoch"
+          ]
+        },
+        {
+          "name": "epoch",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  112,
+                  111,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "epoch.asset",
+                "account": "DistributionEpoch"
+              },
+              {
+                "kind": "account",
+                "path": "epoch.epoch_id",
+                "account": "DistributionEpoch"
+              }
+            ]
+          }
+        },
+        {
+          "name": "previous_correction",
+          "optional": true
+        },
+        {
+          "name": "correction",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  114,
+                  114,
+                  101,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "epoch"
+              },
+              {
+                "kind": "arg",
+                "path": "correction_index"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "correction_index",
+          "type": "u32"
+        },
+        {
+          "name": "currency_code",
+          "type": {
+            "array": [
+              "u8",
+              3
+            ]
+          }
+        },
+        {
+          "name": "decimals",
+          "type": "u8"
+        },
+        {
+          "name": "gross",
+          "type": "u64"
+        },
+        {
+          "name": "expenses_and_reserves",
+          "type": "u64"
+        },
+        {
+          "name": "distributable",
+          "type": "u64"
+        },
+        {
+          "name": "total_withheld",
+          "type": "u64"
+        },
+        {
+          "name": "total_net",
+          "type": "u64"
+        },
+        {
+          "name": "merkle_root",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "evidence_manifest_commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "reason_commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "record_offeree_event",
+      "discriminator": [
+        227,
+        69,
+        94,
+        218,
+        93,
+        112,
+        15,
+        4
+      ],
+      "accounts": [
+        {
+          "name": "registrar",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "authorization"
+          ]
+        },
+        {
+          "name": "offering",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offering.asset",
+                "account": "Offering"
+              },
+              {
+                "kind": "account",
+                "path": "offering.offering_id",
+                "account": "Offering"
+              }
+            ]
+          },
+          "relations": [
+            "offeree"
+          ]
+        },
+        {
+          "name": "asset",
+          "relations": [
+            "offering",
+            "authorization"
+          ]
+        },
+        {
+          "name": "authorization",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offering.asset",
+                "account": "Offering"
+              },
+              {
+                "kind": "account",
+                "path": "registrar"
+              }
+            ]
+          }
+        },
+        {
+          "name": "offeree",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114,
+                  101,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offering"
+              },
+              {
+                "kind": "account",
+                "path": "offeree.offeree_ref",
+                "account": "Offeree"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114,
+                  101,
+                  101,
+                  45,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offeree"
+              },
+              {
+                "kind": "account",
+                "path": "offeree.event_count",
+                "account": "Offeree"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "event",
+          "type": {
+            "defined": {
+              "name": "OffereeEvent"
+            }
+          }
+        },
+        {
+          "name": "commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "allotment_amount",
+          "type": {
+            "option": "u64"
+          }
+        }
+      ]
+    },
+    {
+      "name": "register_offeree",
+      "discriminator": [
+        157,
+        138,
+        33,
+        7,
+        179,
+        92,
+        72,
+        65
+      ],
+      "accounts": [
+        {
+          "name": "registrar",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "authorization"
+          ]
+        },
+        {
+          "name": "offering",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offering.asset",
+                "account": "Offering"
+              },
+              {
+                "kind": "account",
+                "path": "offering.offering_id",
+                "account": "Offering"
+              }
+            ]
+          }
+        },
+        {
+          "name": "asset",
+          "relations": [
+            "offering",
+            "authorization"
+          ]
+        },
+        {
+          "name": "authorization",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offering.asset",
+                "account": "Offering"
+              },
+              {
+                "kind": "account",
+                "path": "registrar"
+              }
+            ]
+          }
+        },
+        {
+          "name": "offeree",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114,
+                  101,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offering"
+              },
+              {
+                "kind": "arg",
+                "path": "offeree_ref"
+              }
+            ]
+          }
+        },
+        {
+          "name": "registration_event",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114,
+                  101,
+                  101,
+                  45,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offeree"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "offeree_ref",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "revoke_registrar",
+      "discriminator": [
+        177,
+        142,
+        131,
+        40,
+        2,
+        212,
+        107,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "asset"
+          ]
+        },
+        {
+          "name": "registrar"
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "account",
+                "path": "asset.asset_id",
+                "account": "AssetRegistry"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authorization",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              },
+              {
+                "kind": "account",
+                "path": "registrar"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "revoke_verifier",
+      "discriminator": [
+        241,
+        50,
+        210,
+        153,
+        161,
+        110,
+        90,
+        123
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "asset"
+          ]
+        },
+        {
+          "name": "verifier"
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "account",
+                "path": "asset.asset_id",
+                "account": "AssetRegistry"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authorization",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  101,
+                  114,
+                  105,
+                  102,
+                  105,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              },
+              {
+                "kind": "account",
+                "path": "verifier"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "AssetRegistry",
+      "discriminator": [
+        60,
+        94,
+        213,
+        134,
+        205,
+        170,
+        175,
+        68
+      ]
+    },
+    {
+      "name": "CorrectionEpoch",
+      "discriminator": [
+        231,
+        135,
+        102,
+        162,
+        10,
+        30,
+        254,
+        195
+      ]
+    },
+    {
+      "name": "DistributionEpoch",
+      "discriminator": [
+        95,
+        160,
+        25,
+        9,
+        85,
+        238,
+        163,
+        76
+      ]
+    },
+    {
+      "name": "DocumentVersion",
+      "discriminator": [
+        244,
+        2,
+        97,
+        77,
+        160,
+        135,
+        10,
+        214
+      ]
+    },
+    {
+      "name": "Offeree",
+      "discriminator": [
+        102,
+        164,
+        200,
+        110,
+        128,
+        203,
+        173,
+        58
+      ]
+    },
+    {
+      "name": "OffereeEventRecord",
+      "discriminator": [
+        24,
+        188,
+        69,
+        80,
+        153,
+        132,
+        180,
+        189
+      ]
+    },
+    {
+      "name": "Offering",
+      "discriminator": [
+        128,
+        234,
+        9,
+        226,
+        125,
+        227,
+        146,
+        39
+      ]
+    },
+    {
+      "name": "RegistrarAuthorization",
+      "discriminator": [
+        83,
+        171,
+        194,
+        206,
+        90,
+        209,
+        227,
+        115
+      ]
+    },
+    {
+      "name": "VerifierAttestation",
+      "discriminator": [
+        175,
+        210,
+        8,
+        73,
+        206,
+        135,
+        215,
+        198
+      ]
+    },
+    {
+      "name": "VerifierAuthorization",
+      "discriminator": [
+        132,
+        98,
+        50,
+        181,
+        117,
+        172,
+        6,
+        16
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "DistributionCorrectionRecorded",
+      "discriminator": [
+        37,
+        242,
+        12,
+        161,
+        138,
+        100,
+        151,
+        7
+      ]
+    },
+    {
+      "name": "DistributionEpochCreated",
+      "discriminator": [
+        127,
+        128,
+        58,
+        223,
+        68,
+        93,
+        139,
+        230
+      ]
+    },
+    {
+      "name": "DistributionEpochFinalized",
+      "discriminator": [
+        246,
+        58,
+        135,
+        71,
+        66,
+        57,
+        212,
+        254
+      ]
+    },
+    {
+      "name": "OffereeEventRecorded",
+      "discriminator": [
+        227,
+        68,
+        219,
+        130,
+        208,
+        161,
+        186,
+        124
+      ]
+    },
+    {
+      "name": "OffereeRegistered",
+      "discriminator": [
+        173,
+        183,
+        0,
+        22,
+        230,
+        126,
+        52,
+        74
+      ]
+    },
+    {
+      "name": "OfferingClosedEvent",
+      "discriminator": [
+        77,
+        127,
+        20,
+        98,
+        131,
+        194,
+        192,
+        105
+      ]
+    },
+    {
+      "name": "OfferingCreated",
+      "discriminator": [
+        170,
+        79,
+        82,
+        53,
+        14,
+        186,
+        174,
+        70
+      ]
+    },
+    {
+      "name": "RegistrarAuthorizationChanged",
+      "discriminator": [
+        13,
+        100,
+        39,
+        207,
+        19,
+        254,
+        41,
+        106
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "The signer is not authorized for this asset"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidIdentifier",
+      "msg": "Identifier must be a non-zero opaque 32-byte value"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidCommitment",
+      "msg": "Commitment must be non-zero"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidVersion",
+      "msg": "Document version must be positive and sequential"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidPredecessor",
+      "msg": "Document predecessor does not match the same asset and document key"
+    },
+    {
+      "code": 6005,
+      "name": "AssetMismatch",
+      "msg": "Referenced account belongs to another asset"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidScope",
+      "msg": "Verifier scope is empty or does not include this document category"
+    },
+    {
+      "code": 6007,
+      "name": "AlreadyRevoked",
+      "msg": "Authorization is already revoked"
+    },
+    {
+      "code": 6008,
+      "name": "OfferingClosed",
+      "msg": "Offering is closed"
+    },
+    {
+      "code": 6009,
+      "name": "AdministrativeLimitReached",
+      "msg": "Issuer-defined administrative offeree limit reached"
+    },
+    {
+      "code": 6010,
+      "name": "ArithmeticOverflow",
+      "msg": "Checked arithmetic overflow"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidStateTransition",
+      "msg": "Offeree event is not valid for the current state"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidAmount",
+      "msg": "Amount or optional amount is invalid"
+    },
+    {
+      "code": 6013,
+      "name": "InvalidDistributionTotals",
+      "msg": "Distribution arithmetic or supplied totals are inconsistent"
+    },
+    {
+      "code": 6014,
+      "name": "EpochFinalized",
+      "msg": "Distribution epoch is already finalized"
+    },
+    {
+      "code": 6015,
+      "name": "InvalidCorrectionChain",
+      "msg": "A correction must append to the prior correction in order"
+    },
+    {
+      "code": 6016,
+      "name": "InvalidCurrency",
+      "msg": "Currency code or decimal precision is invalid for this record"
+    },
+    {
+      "code": 6017,
+      "name": "EpochNotFinalized",
+      "msg": "Distribution epoch must be finalized first"
+    }
+  ],
+  "types": [
+    {
+      "name": "AssetRegistry",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "metadata_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "mint",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AttestationOutcome",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Reviewed"
+          },
+          {
+            "name": "NeedsCorrection"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CorrectionEpoch",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "epoch",
+            "type": "pubkey"
+          },
+          {
+            "name": "previous_correction",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "correction_index",
+            "type": "u32"
+          },
+          {
+            "name": "currency_code",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "gross",
+            "type": "u64"
+          },
+          {
+            "name": "expenses_and_reserves",
+            "type": "u64"
+          },
+          {
+            "name": "distributable",
+            "type": "u64"
+          },
+          {
+            "name": "total_withheld",
+            "type": "u64"
+          },
+          {
+            "name": "total_net",
+            "type": "u64"
+          },
+          {
+            "name": "merkle_root",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "evidence_manifest_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "reason_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DistributionCorrectionRecorded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "epoch",
+            "type": "pubkey"
+          },
+          {
+            "name": "correction",
+            "type": "pubkey"
+          },
+          {
+            "name": "index",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DistributionEpoch",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "epoch_id",
+            "type": "u64"
+          },
+          {
+            "name": "currency_code",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "record_date",
+            "type": "i64"
+          },
+          {
+            "name": "snapshot_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "gross",
+            "type": "u64"
+          },
+          {
+            "name": "expenses_and_reserves",
+            "type": "u64"
+          },
+          {
+            "name": "distributable",
+            "type": "u64"
+          },
+          {
+            "name": "total_withheld",
+            "type": "u64"
+          },
+          {
+            "name": "total_net",
+            "type": "u64"
+          },
+          {
+            "name": "merkle_root",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "evidence_manifest_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "finalized",
+            "type": "bool"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "finalized_at",
+            "type": {
+              "option": "i64"
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DistributionEpochCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "epoch",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DistributionEpochFinalized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "epoch",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DocumentType",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "TitleSearch"
+          },
+          {
+            "name": "Valuation"
+          },
+          {
+            "name": "SpvEvidence"
+          },
+          {
+            "name": "ReraRecord"
+          },
+          {
+            "name": "LeaseStatement"
+          },
+          {
+            "name": "Other"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DocumentVersion",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "document_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "type": "u64"
+          },
+          {
+            "name": "document_type",
+            "type": {
+              "defined": {
+                "name": "DocumentType"
+              }
+            }
+          },
+          {
+            "name": "document_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "manifest_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "previous_version",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Offeree",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "offering",
+            "type": "pubkey"
+          },
+          {
+            "name": "offeree_ref",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "OffereeState"
+              }
+            }
+          },
+          {
+            "name": "invitation_commitment",
+            "type": {
+              "option": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          },
+          {
+            "name": "application_commitment",
+            "type": {
+              "option": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          },
+          {
+            "name": "allotment_commitment",
+            "type": {
+              "option": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          },
+          {
+            "name": "allotment_amount",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "event_count",
+            "type": "u32"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OffereeEvent",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Registered"
+          },
+          {
+            "name": "Invite"
+          },
+          {
+            "name": "Apply"
+          },
+          {
+            "name": "Allot"
+          },
+          {
+            "name": "Reject"
+          },
+          {
+            "name": "Withdraw"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OffereeEventRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "offeree",
+            "type": "pubkey"
+          },
+          {
+            "name": "index",
+            "type": "u32"
+          },
+          {
+            "name": "event",
+            "type": {
+              "defined": {
+                "name": "OffereeEvent"
+              }
+            }
+          },
+          {
+            "name": "commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "amount",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OffereeEventRecorded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "offering",
+            "type": "pubkey"
+          },
+          {
+            "name": "offeree_ref",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "event",
+            "type": {
+              "defined": {
+                "name": "OffereeEvent"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OffereeRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "offering",
+            "type": "pubkey"
+          },
+          {
+            "name": "offeree_ref",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OffereeState",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Registered"
+          },
+          {
+            "name": "Invited"
+          },
+          {
+            "name": "Applied"
+          },
+          {
+            "name": "Allotted"
+          },
+          {
+            "name": "Rejected"
+          },
+          {
+            "name": "Withdrawn"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Offering",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "offering_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "fiscal_period",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "terms_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "administrative_offeree_limit",
+            "type": {
+              "option": "u32"
+            }
+          },
+          {
+            "name": "registered_count",
+            "type": "u32"
+          },
+          {
+            "name": "invited_count",
+            "type": "u32"
+          },
+          {
+            "name": "applied_count",
+            "type": "u32"
+          },
+          {
+            "name": "allotted_count",
+            "type": "u32"
+          },
+          {
+            "name": "closed",
+            "type": "bool"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OfferingClosedEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "offering",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OfferingCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "offering",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RegistrarAuthorization",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "registrar",
+            "type": "pubkey"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RegistrarAuthorizationChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "registrar",
+            "type": "pubkey"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifierAttestation",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "document",
+            "type": "pubkey"
+          },
+          {
+            "name": "verifier",
+            "type": "pubkey"
+          },
+          {
+            "name": "review_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "outcome",
+            "type": {
+              "defined": {
+                "name": "AttestationOutcome"
+              }
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifierAuthorization",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "verifier",
+            "type": "pubkey"
+          },
+          {
+            "name": "scope",
+            "type": "u8"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}
