@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./styles.css";
 import "./refinement.css";
+import "./public.css";
 
 export const metadata: Metadata = {
   title: "Astitva Estate | Property evidence on Solana",

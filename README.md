@@ -14,7 +14,24 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000`. Without configuration, the UI runs its explicitly labeled fictional scenario. The receipt verifier uses the protocol SDK's canonical Merkle encoding and proof verification in the browser. Change the receipt amount on the Distribution page to see verification fail.
+Open `http://localhost:3000` for the landing page. The public registry explorer is at `http://localhost:3000/explore`; it runs an explicitly labeled fictional scenario without configuration. The receipt verifier uses the protocol SDK's canonical Merkle encoding and proof verification in the browser. Change the receipt amount on the Distribution screen to see verification fail.
+
+## Role sign-in and workspaces
+
+The app has issuer, verifier, investor, and admin dashboards at `/dashboard/issuer`, `/dashboard/verifier`, `/dashboard/investor`, and `/dashboard/admin`. Sign-in is at `/login`. The dashboards require a real Supabase Auth session and an operator-granted role. There is no self-service role selector or demo bypass. An admin grant can view each workspace. The public explorer remains available without signing in.
+
+To enable sign-in:
+
+1. Create a Supabase project. Add its URL and **publishable** key as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Never put a service role key in these variables.
+2. Run [`supabase/migrations/20261128_user_roles.sql`](supabase/migrations/20261128_user_roles.sql) in the project's SQL editor. This creates a role table whose row-level security allows authenticated users to read only their own grants; browser users cannot insert or change grants.
+3. Create fictional demo users in Supabase Auth. As a trusted project operator in the SQL editor, grant each user the appropriate role, replacing the example UUID with that user's Auth UUID:
+
+```sql
+insert into public.user_roles (user_id, role)
+values ('00000000-0000-4000-8000-000000000001', 'issuer');
+```
+
+Repeat for `verifier`, `investor`, and `admin` as needed. Restart `npm run dev` after changing `.env.local`. Dashboard data is the same synthetic local scenario for every role; sign-in establishes access boundaries but does not authorize protocol mutations or prove an investor's eligibility.
 
 ## Optional live Solana read
 
