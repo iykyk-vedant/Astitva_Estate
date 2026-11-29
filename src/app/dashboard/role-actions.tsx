@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, FileCheck2, FileText, SearchCheck, ShieldCheck, Upload, Users } from "lucide-react";
 import type { Role } from "../../lib/auth/roles";
+import { PollarWallet } from "./pollar-wallet";
 
 type Review = { id: string; decision: string; rationale: string; reviewer_id: string; created_at: string };
 type Doc = { id: string; document_type: string; version: number; file_name: string; mime_type: string; size_bytes: number; sha256: string; supersedes_id: string | null; created_at: string };
@@ -140,6 +141,7 @@ function IssuerActions({ assets }: { assets: Asset[] }) {
       {message && <p className="role-action-message" role="status">{message}</p>}
     </section>
     <section className="role-action-panel" id="feature-distributions"><Header icon={FileText} title="Distribution commitments" detail="The existing sample receipt verifier remains available for the local fictional Merkle proof. This workspace does not execute payments or tax calculations."/><Link className="role-action-link" href="/explore#Distribution">Open receipt and distribution demo <ArrowUpRight size={16}/></Link></section>
+    <PollarWallet role="issuer"/>
   </div>;
 }
 
@@ -213,6 +215,7 @@ function InvestorActions({ assets, interestProposalIds }: { assets: Asset[]; int
     {message && <p className="role-action-message" role="status">{message}</p>}
     <section className="role-action-panel" id="feature-research-assistant"><Header icon={SearchCheck} title="Research assistant" detail="Ask questions about the public fictional scenario. AI output remains a prompt for independent review."/><Link className="role-action-link" href="/explore#Investor%20AI">Open research assistant <ArrowUpRight size={16}/></Link></section>
     <section className="role-action-panel" id="feature-receipt-check"><Header icon={ShieldCheck} title="Receipt proof checker" detail="Check the local synthetic Merkle receipt example. Inclusion is not evidence of bank settlement or tax remittance."/><Link className="role-action-link" href="/explore#Distribution">Open receipt checker <ArrowUpRight size={16}/></Link></section>
+    <PollarWallet role="investor"/>
   </div>;
 }
 
