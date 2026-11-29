@@ -1,10 +1,103 @@
 # Astitva Estate
 
-A fictional Indian commercial-property lifecycle app for the Dev3pack Solana hackathon. The app connects the [Astitva registry protocol](https://github.com/iykyk-vedant/Astitva-Solana_RWA_Protocal) to an investor-facing view of property evidence, placement counters, distribution commitments, change alerts, and a local receipt proof. The default BKC property and all people and amounts are synthetic.
+Astitva Estate is a role-based web application for following a fictional commercial property through evidence submission, independent review, placement records, and receipt-proof checks. It connects to the [Astitva Solana Registry Protocol](https://github.com/iykyk-vedant/Astitva-Solana_RWA_Protocal).
+
+> **Scope:** This is an experimental recordkeeping application. It does not prove legal title, document authenticity, regulatory compliance, tax treatment, investor eligibility, rent receipt, or payment settlement. Use fictional details and synthetic files only.
+
+[Open the hosted application](https://astitva-estate.vercel.app) · [Protocol source](https://github.com/iykyk-vedant/Astitva-Solana_RWA_Protocal) · [Protocol architecture flow](https://github.com/iykyk-vedant/Astitva-Solana_RWA_Protocal/blob/main/docs/architecture-flow.gif)
+
+## How the application works
+
+The app keeps workspace access, private files, review decisions, and legal or accounting judgments off-chain. The issuer and verifier use a connected Solana devnet wallet to write asset, document, offering, and attestation commitments to the registry program.
+
+```mermaid
+flowchart LR
+  subgraph People[Role workspaces]
+    I[Issuer]
+    V[Verifier]
+    N[Investor]
+    A[Administrator]
+  end
+
+  UI[Astitva Estate\nNext.js application]
+  S[Supabase Auth + Postgres\nroles, property details, reviews]
+  B[Private evidence bucket\noriginal files]
+  SDK[TypeScript registry SDK]
+  W[User wallet\nsigns transactions]
+  C[Solana devnet\none Anchor program]
+  R[Optional read-only RPC explorer]
+
+  I --> UI
+  V --> UI
+  N --> UI
+  A --> UI
+  UI <--> S
+  UI <--> B
+  UI --> SDK
+  W --> SDK
+  SDK --> C
+  UI --> R
+  R --> C
+```
+
+The signed wallet transaction and Supabase review entry serve different purposes. The chain records scoped commitments and attestations; Supabase stores workspace state, private file references, and detailed review rationale.
+
+### Property and evidence review flow
+
+```mermaid
+sequenceDiagram
+  actor Issuer
+  participant App as Astitva Estate
+  participant Store as Supabase
+  participant Chain as Solana registry
+  actor Verifier
+
+  Issuer->>App: Create fictional property
+  App->>Store: Save property details
+  App->>Chain: Create shared asset record
+  Issuer->>App: Upload eight required evidence categories
+  App->>Store: Store original files privately
+  App->>Chain: Write document hashes and versions
+  Issuer->>App: Submit checklist
+  App->>Store: Save submission and manifest
+  App->>Chain: Commit manifest hash
+  Verifier->>App: Open submitted property and evidence
+  App->>Store: Create short-lived private file links
+  Verifier->>Chain: Sign scoped document attestations
+  Verifier->>App: Record decision and rationale
+  App->>Store: Append review record
+```
+
+An issuer-created property appears in the verifier’s **Property intake** immediately. The **Evidence review queue** becomes actionable after the issuer uploads the eight required categories and submits the checklist. Issuers cannot review their own properties.
+
+### Investor and receipt flow
+
+```mermaid
+flowchart LR
+  Issuer[Issuer] -->|synthetic totals + receipt root| Epoch[Finalized distribution epoch]
+  Epoch -->|root and account state| Explorer[Public explorer / RPC]
+  Issuer -->|private receipt JSON| Investor[Investor]
+  Investor --> Checker[Receipt proof checker]
+  Explorer -->|expected Merkle root| Checker
+  Checker -->|valid or invalid inclusion proof| Investor
+```
+
+A valid proof means the supplied receipt is included in the committed root. It is not evidence that money was paid or tax was remitted.
+
+## Workspaces
+
+| Workspace | Main actions |
+| --- | --- |
+| Issuer | Create a property; upload versioned evidence; submit a manifest; authorize verifier wallets; propose placement terms; create a distribution epoch and a private receipt bundle. |
+| Verifier | Inspect submitted evidence through private links; sign document and terms attestations; record an approval, correction request, or rejection with a rationale. |
+| Investor | Browse approved property metadata; use the research assistant; verify an issuer-provided receipt proof; optionally make a capped test-network transfer. |
+| Administrator | Review workflow activity and grant or revoke roles for existing Auth accounts. |
+
+The app’s approve/correction/rejection labels and review rationale are stored in Supabase. The on-chain attestation records a scoped `reviewed` or `needsCorrection` outcome. Proposal approval does not activate a token or create an investment sale.
 
 ## Run locally
 
-Prerequisite: Node.js 22 and npm 10.
+Requirements: Node.js 22 and npm.
 
 ```powershell
 git clone https://github.com/iykyk-vedant/Astitva_Estate.git
@@ -14,77 +107,42 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000` for the landing page. The public registry explorer is at `http://localhost:3000/explore`; it runs an explicitly labeled fictional scenario without configuration. The receipt verifier uses the protocol SDK's canonical Merkle encoding and proof verification in the browser. Change the receipt amount on the Distribution screen to see verification fail.
+Open `http://localhost:3000`. The public explorer at `/explore` works with its built-in fictional property scenario. Sign-in at `/login` and role dashboards require Supabase configuration. Run `npm run typecheck` and `npm run build` to check the application.
 
-## Role sign-in and workspaces
+## Configure workspaces
 
-The app has issuer, verifier, investor, and admin dashboards at `/dashboard/issuer`, `/dashboard/verifier`, `/dashboard/investor`, and `/dashboard/admin`. Sign-in is at `/login`. The dashboards require a real Supabase Auth session and an operator-granted role. Each workspace displays only its role-specific tools; users must hold that exact role to open its route. Admin does not implicitly grant access to issuer, verifier, or investor workspaces. There is no self-service role selector or demo bypass. The public explorer remains available without signing in.
+1. Create a Supabase project. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`.
+2. Run the SQL files in `supabase/migrations/` in filename order. They create role grants, workflow tables, row-level security policies, the private evidence bucket, the issuer checklist, and registry address fields.
+3. Set `SUPABASE_SECRET_KEY` as a server-only value. It supports administrator tools; never expose it through a `NEXT_PUBLIC_` variable.
+4. Create fictional accounts in Supabase Auth. A trusted project operator grants each role using the account’s Auth UUID:
 
-The role workspaces now have working data-backed actions:
+   ```sql
+   insert into public.user_roles (user_id, role)
+   values ('00000000-0000-4000-8000-000000000001', 'issuer');
+   ```
 
-- **Issuer:** create a fictional property, upload private synthetic evidence across eight required and one optional checklist category, append document versions, submit a manifest for review, and propose fictional placement/rights text after an approval.
-- **Verifier:** open private evidence through short-lived links, append an approval/correction/rejection with a rationale, and independently review a proposal. Issuers cannot review their own assets.
-- **Investor:** view metadata and hashes only for approved demo records, use the existing research assistant, check the local fictional receipt proof, and make an optional capped Pollar testnet transfer after explicit wallet approval.
-- **Issuer:** connect an optional Solana wallet and copy its receiving address for the testnet payment demo.
-- **Admin:** view the workflow audit and grant/revoke roles for existing Supabase Auth users.
+   Grant `verifier`, `investor`, or `admin` separately where needed. Admin access does not automatically grant another workspace role.
 
-Document files are limited to PDF/PNG/JPEG/WebP and 10 MB, and stored in a private Supabase bucket. Corrections create a new version; review and audit entries are append-only. Demo proposal approval does not activate a token or create an investment offering.
+Private evidence accepts PDF, PNG, JPEG, and WebP files up to 10 MB. The issuer checklist has eight required categories and one optional category. Corrections append new document versions; review and audit entries are append-only.
 
-To enable sign-in:
+## Solana and optional services
 
-1. Create a Supabase project. Add its URL and **publishable** key as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Never put a secret key in a `NEXT_PUBLIC_` variable.
-2. Run the migrations in `supabase/migrations/` in filename order in the project's SQL editor. They create self-readable role grants, append-only workflow tables, RLS policies, the private evidence bucket, and the issuer's nine-category upload checklist.
-3. Set `SUPABASE_SECRET_KEY` as a **server-only sensitive** environment variable in local `.env.local` and the deployment environment. It enables the admin role tools and must never use a `NEXT_PUBLIC_` name.
-4. Create fictional demo users in Supabase Auth. As a trusted project operator in the SQL editor, grant each user the appropriate role, replacing the example UUID with that user's Auth UUID:
+Issuer and verifier protocol writes use Solana devnet and a compatible browser wallet. Set `NEXT_PUBLIC_SOLANA_RPC_URL` if you need a different devnet RPC endpoint. Wallets sign their own transactions and need devnet SOL for transaction fees. The bundled IDL targets program `Bt9HpxHpiTwTg4iJpEn3hKKktakc6scc1hZNAdLKYwQs`.
 
-```sql
-insert into public.user_roles (user_id, role)
-values ('00000000-0000-4000-8000-000000000001', 'issuer');
-```
+For read-only explorer data, set `SOLANA_RPC_URL`, `SOLANA_ASSET_ADDRESS`, `SOLANA_OFFERING_ADDRESS`, and `SOLANA_EPOCH_ADDRESS` to accounts from the same deployment. `/api/registry` checks program ownership and asset/issuer relationships. It never signs transactions. If these values are absent, the explorer uses its local fictional scenario.
 
-Repeat for `verifier`, `investor`, and `admin` as needed. Restart `npm run dev` after changing `.env.local`. Use fictional demo data and synthetic files only: no real KYC, title documents, investor records, real-money payment, or token sale is implemented. Sign-in establishes workspace access but does not authorize Solana transactions or prove an investor's eligibility.
+Optional features:
 
-## Optional PollarPayments testnet demo
+- **Investor research assistant:** set server-only `OPENAI_API_KEY` and optionally `OPENAI_MODEL`. Only the selected question and public registry facts are sent; private receipts and raw files are not sent.
+- **Pollar test-network transfer:** set `NEXT_PUBLIC_POLLAR_API_KEY` from a Pollar app configured for Testnet and allow the local or hosted app origin. This separate, wallet-approved transfer does not create a registry record, investment, or distribution. Do not use real SOL.
 
-The issuer and investor workspaces include a separate Solana wallet and payment flow powered by the [Pollar SDK](https://github.com/pollar-xyz/pollar). It uses Wallet Standard wallets such as Phantom, Solflare, or Backpack. The investor can send **0.001–0.01 SOL** to a pasted issuer wallet address; the connected wallet displays the transaction for the user to approve. This flow does not issue a token, update the property registry, or create an order, investment, deposit, or distribution.
+## Data boundaries and limitations
 
-To enable it:
+- Supabase handles authentication, role assignments, property metadata, private files, detailed reviews, and workflow history.
+- Solana stores asset and account relationships, versioned document hashes, offering state, verifier attestations, distribution totals, and receipt roots.
+- The issuer’s identity mapping, source document truth, title status, eligibility, legal interpretation, rental accounting, tax treatment, and bank settlement remain off-chain.
+- A document hash checks byte integrity; it does not prove authenticity or title. A receipt proof checks inclusion in a root; it does not prove payment.
+- Offeree counters are not wallet-holder counts and do not implement a statutory offering limit.
+- The application does not provide real KYC, title transfer, token-sale functionality, legal or tax determinations, or real-money settlement.
 
-1. Create a Pollar app and configure it for **Testnet** in the Pollar dashboard.
-2. Add the app's **publishable** key as `NEXT_PUBLIC_POLLAR_API_KEY` in `.env.local`. Do not use a Pollar secret key in the browser or in a `NEXT_PUBLIC_` variable.
-3. Add the local origin (`http://localhost:3000`) and deployed Vercel origin to the Pollar app's allowed origins, if configured there.
-4. Open the issuer dashboard, connect a wallet, and copy its receiving address. Open the investor dashboard, connect a wallet funded on the same test network, paste the receiving address, review the amount, tick the confirmation, and approve the transaction in the wallet.
-5. For Vercel, add `NEXT_PUBLIC_POLLAR_API_KEY` as an environment variable and redeploy. Never commit `.env.local`.
-
-Pollar's app network configuration controls which Solana network the SDK uses. Confirm it is still set to Testnet before trying the demo; don't send real SOL. The registry's Supabase role login remains separate from Pollar wallet authentication. See Pollar's [SDK repository](https://github.com/pollar-xyz/pollar) and [Solana Wallet Standard adapter](https://github.com/pollar-xyz/pollar/tree/main/packages/solana-wallet-standard-adapter).
-
-## Optional live Solana read
-
-Set all four variables in `.env.local`: `SOLANA_RPC_URL`, `SOLANA_ASSET_ADDRESS`, `SOLANA_OFFERING_ADDRESS`, and `SOLANA_EPOCH_ADDRESS`. The bundled IDL targets program `Bt9HpxHpiTwTg4iJpEn3hKKktakc6scc1hZNAdLKYwQs`. Use addresses from the same deployment and network. The `/api/registry` endpoint verifies program ownership and cross-registry asset/issuer relationships, reads the three accounts, and loads document versions. It never signs a transaction. Live addresses and figures are labeled separately from the local fictional scenario. If RPC reads fail, the UI shows an error and retains the scenario.
-
-The UI checks for account changes every 30 seconds and compares the current read with the last snapshot in the same browser. These alerts are informational; they cannot detect changes while no RPC is configured, nor guarantee that an external property record has changed. Solana public RPC endpoints can be rate limited; a dedicated RPC is recommended for a hosted demo.
-
-## Optional AI briefing
-
-Set `OPENAI_API_KEY` in `.env.local` and optionally `OPENAI_MODEL`. The key stays on the server. The Investor AI screen sends the selected question and public registry facts to the model through `/api/briefing`. No private receipt, investor identity, or raw document is sent. Model output is labeled as generated text and must be reviewed against the linked records. Without a key, the endpoint returns a clearly labeled guided briefing with fixed questions and limitations.
-
-## What the app demonstrates
-
-- Property document versions and explicit supersession in a fictional lifecycle.
-- Administrative offering counts for offeree references, distinct from wallet holder counts.
-- A local Merkle proof that detects a changed fictional receipt amount.
-- Investor research prompts grounded in registry facts and a change summary.
-- Optional read-only Solana account inspection using the protocol IDL.
-
-The [protocol repository](https://github.com/iykyk-vedant/Astitva-Solana_RWA_Protocal) owns the Anchor programs and transaction-writing SDK. This application bundles the SDK's local proof verifier and the IDL. To demonstrate live registry state, deploy and seed the protocol separately, then enter its account addresses here. Pollar's separate testnet payment does not write to the registry.
-
-## Checks
-
-```powershell
-npm run typecheck
-npm run build
-```
-
-## Security and limitations
-
-This is a hackathon prototype. A document hash checks byte integrity, not authenticity or property title. A Merkle proof checks inclusion in an epoch root, not rent receipt, payment, or tax remittance. Issuer-supplied figures and reviewer attestations are claims with stated scope. AI text is research assistance, not an eligibility decision or personalized investment advice. No real KYC, PAN, Aadhaar, private investor records, banking, token sale, or legal compliance determination is implemented. Pollar transfers are optional testnet demonstrations and have no link to a real property, investment, or distribution. The default receipt root is local demo data and must not be confused with an optional live epoch root.
+The companion [protocol README](https://github.com/iykyk-vedant/Astitva-Solana_RWA_Protocal) describes the Anchor program, SDK, local validator, and registry tests.
