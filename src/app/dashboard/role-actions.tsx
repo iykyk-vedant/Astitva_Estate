@@ -15,6 +15,18 @@ type AuditEvent = { id: number; actor_role: string; event_type: string; target_i
 type UserRow = { id: string; email: string; roles: string[] };
 type Props = { role: Role; assets: Asset[]; auditEvents?: AuditEvent[]; interestProposalIds?: string[]; workflowError?: string | null };
 
+const issuerEvidenceChecklist = [
+  { type: "property_card", label: "Property card / survey extract", required: true },
+  { type: "sale_deed", label: "Sale / conveyance deed placeholder", required: true },
+  { type: "index_ii", label: "Index II registration summary", required: true },
+  { type: "encumbrance_certificate", label: "Encumbrance search placeholder", required: true },
+  { type: "approved_plans", label: "Approved building plans placeholder", required: true },
+  { type: "occupancy_certificate", label: "Occupancy certificate placeholder", required: true },
+  { type: "property_tax_receipt", label: "Property tax receipt placeholder", required: true },
+  { type: "valuation_report", label: "Independent valuation placeholder", required: true },
+  { type: "lease_agreement", label: "Lease / rent roll placeholder", required: false },
+] as const;
+
 export function RoleActions({ role, assets, auditEvents = [], interestProposalIds = [], workflowError }: Props) {
   if (workflowError) return <div className="role-action-error" role="alert">{workflowError}</div>;
   if (role === "issuer") return <IssuerActions assets={assets}/>;
@@ -93,25 +105,28 @@ function IssuerActions({ assets }: { assets: Asset[] }) {
     </section>
 
     <section className="role-action-panel" id="feature-placement">
-      <Header icon={Upload} title="Evidence and offering workflow" detail="Files remain private. Each upload creates a new version; approved records are published as metadata only."/>
+        <Header icon={Upload} title="Evidence and offering workflow" detail="Match the nine document categories in the ETHGlobal issuer checklist: eight required and one optional. Use synthetic samples only; approved records publish metadata only."/>
       {assets.length === 0 ? <Empty>No properties yet. Create a fictional property above to start the workflow.</Empty> : assets.map((asset) => {
         const submission = latest(asset.asset_submissions);
         const review = submission ? latest(submission.asset_reviews) : null;
         const documents = [...(asset.asset_documents ?? [])].sort((a, b) => a.document_type.localeCompare(b.document_type) || a.version - b.version);
+        const presentTypes = new Set(documents.map((doc) => doc.document_type));
+        const requiredCount = issuerEvidenceChecklist.filter((item) => item.required && presentTypes.has(item.type)).length;
         const canPropose = review?.decision === "approved";
         return <article className="role-record" key={asset.id}>
           <div className="role-record-head"><div><h3>{asset.name}</h3><p>{asset.city} · {asset.locality} · {Number(asset.area_sqft).toLocaleString()} sq ft</p></div><Status value={review?.decision ?? (submission ? "awaiting_review" : "draft")}/></div>
           <div className="role-fact"><span>ASSET ID</span><code>{asset.id}</code></div>
-          <div className="role-doc-list"><b>Evidence versions</b>{documents.length ? documents.map((doc) => <div className="role-doc-row" key={doc.id}><span>{doc.document_type.replaceAll("_", " ")} · v{doc.version}</span><code>{doc.sha256.slice(0, 18)}…</code></div>) : <small>No evidence uploaded yet.</small>}</div>
+          <div className="role-doc-list"><b>Issuer checklist · {requiredCount}/8 required categories uploaded</b>{issuerEvidenceChecklist.map((item) => <div className="role-doc-row" key={item.type}><span>{item.label} · {item.required ? "Required" : "Optional"}</span><Status value={presentTypes.has(item.type) ? "uploaded" : "missing"}/></div>)}</div>
+          <div className="role-doc-list"><b>Evidence file versions</b>{documents.length ? documents.map((doc) => <div className="role-doc-row" key={doc.id}><span>{doc.document_type.replaceAll("_", " ")} · v{doc.version}</span><code>{doc.sha256.slice(0, 18)}…</code></div>) : <small>No evidence uploaded yet.</small>}</div>
           {submission && <p className="role-action-hint">Latest manifest · {submission.manifest_sha256.slice(0, 24)}… · submitted {date(submission.submitted_at)}</p>}
           {review?.rationale && <p className="role-action-hint">Verifier note: {review.rationale}</p>}
           <form className="role-action-upload" onSubmit={(event) => { event.preventDefault(); void uploadEvidence(asset.id, event.currentTarget); }}>
-      <Field label="Document type"><select className="role-action-input" name="documentType"><option value="valuation">Valuation report</option><option value="lease">Lease statement</option><option value="title_search">Title search commitment</option><option value="distribution">Distribution statement</option><option value="other">Other demo evidence</option></select></Field>
+      <Field label="Checklist document category"><select className="role-action-input" name="documentType">{issuerEvidenceChecklist.map((item) => <option key={item.type} value={item.type}>{item.label} · {item.required ? "Required" : "Optional"}</option>)}<option value="distribution">Distribution statement · optional extra</option><option value="other">Other demo evidence · optional extra</option></select></Field>
             <Field label="PDF or image · 10 MB max"><input className="role-action-input" type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp" required/></Field>
             <label className="role-action-check"><input type="checkbox" name="fictionalDemo" required/> Synthetic file only</label>
             <button className="role-action-button" disabled={busy}>Add evidence version</button>
           </form>
-          <div className="role-action-row role-action-buttons"><button className="role-action-button" disabled={busy || documents.length === 0} onClick={() => void submitAsset(asset.id)}>Submit latest versions for review</button>{submission && review?.decision === "approved" && <span className="role-action-hint">This version has been independently approved.</span>}</div>
+          <div className="role-action-row role-action-buttons"><button className="role-action-button" disabled={busy || requiredCount < 8} onClick={() => void submitAsset(asset.id)}>{requiredCount < 8 ? `Upload ${8 - requiredCount} more required categories` : "Submit checklist for review"}</button>{submission && review?.decision === "approved" && <span className="role-action-hint">This version has been independently approved.</span>}</div>
           {canPropose && <form className="role-action-form role-offering-form" onSubmit={(event) => { event.preventDefault(); void propose(asset.id, event.currentTarget); }}>
             <h4>Propose a fictional placement</h4><Field label="Proposal title"><input className="role-action-input" name="title" minLength={3} maxLength={120} required placeholder="Demo placement proposal"/></Field>
             <Field label="Summary"><textarea className="role-action-input" name="summary" minLength={10} maxLength={2000} rows={2} required placeholder="Describe the fictional proposal."/></Field>

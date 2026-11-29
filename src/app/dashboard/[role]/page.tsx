@@ -178,7 +178,7 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
           <div className="role-head"><span className="section-kicker">{workspace.eyebrow}</span><h1>{workspace.title}</h1><p>{workspace.summary}</p></div>
           <div className="role-context"><ShieldCheck size={19}/><span>This workspace shows features for your granted role. All property, offering, and receipt examples are synthetic.</span></div>
           <div className="role-stat-grid">{dynamicMetrics[role].map((metric) => <Metric key={metric.label} {...metric}/>)}</div>
-          <RoleActions role={role} assets={assets} auditEvents={auditResult.data ?? []} interestProposalIds={(interestResult.data ?? []).map((row) => row.proposal_id)} workflowError={loadError ? "Role workflows are not installed yet. Apply supabase/migrations/20261129_role_workflows.sql to the connected Supabase project." : null}/>
+          <RoleActions role={role} assets={assets} auditEvents={auditResult.data ?? []} interestProposalIds={(interestResult.data ?? []).map((row) => row.proposal_id)} workflowError={loadError ? "Role workflows are not installed yet. Apply all migrations in supabase/migrations to the connected Supabase project." : null}/>
         </div>
       </main>
     </div>

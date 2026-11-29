@@ -22,7 +22,7 @@ The app has issuer, verifier, investor, and admin dashboards at `/dashboard/issu
 
 The role workspaces now have working data-backed actions:
 
-- **Issuer:** create a fictional property, upload private evidence files, append document versions, submit a manifest for review, and propose fictional placement/rights text after an approval.
+- **Issuer:** create a fictional property, upload private synthetic evidence across eight required and one optional checklist category, append document versions, submit a manifest for review, and propose fictional placement/rights text after an approval.
 - **Verifier:** open private evidence through short-lived links, append an approval/correction/rejection with a rationale, and independently review a proposal. Issuers cannot review their own assets.
 - **Investor:** view metadata and hashes only for approved demo records, use the existing research assistant, and check the local fictional receipt proof.
 - **Admin:** view the workflow audit and grant/revoke roles for existing Supabase Auth users.
@@ -32,7 +32,7 @@ Document files are limited to PDF/PNG/JPEG/WebP and 10 MB, and stored in a priva
 To enable sign-in:
 
 1. Create a Supabase project. Add its URL and **publishable** key as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Never put a secret key in a `NEXT_PUBLIC_` variable.
-2. Run [`supabase/migrations/20261128_user_roles.sql`](supabase/migrations/20261128_user_roles.sql), then [`supabase/migrations/20261129_role_workflows.sql`](supabase/migrations/20261129_role_workflows.sql) in the project's SQL editor. The migrations create self-readable role grants, append-only workflow tables, RLS policies, and a private evidence bucket.
+2. Run the migrations in `supabase/migrations/` in filename order in the project's SQL editor. They create self-readable role grants, append-only workflow tables, RLS policies, the private evidence bucket, and the issuer's nine-category upload checklist.
 3. Set `SUPABASE_SECRET_KEY` as a **server-only sensitive** environment variable in local `.env.local` and the deployment environment. It enables the admin role tools and must never use a `NEXT_PUBLIC_` name.
 4. Create fictional demo users in Supabase Auth. As a trusted project operator in the SQL editor, grant each user the appropriate role, replacing the example UUID with that user's Auth UUID:
 

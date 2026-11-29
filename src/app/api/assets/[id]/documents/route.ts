@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiRole } from "../../../../../lib/auth/api";
 
-const allowedTypes = new Set(["valuation", "lease", "title_search", "distribution", "other"]);
+const allowedTypes = new Set(["property_card", "sale_deed", "index_ii", "encumbrance_certificate", "approved_plans", "occupancy_certificate", "property_tax_receipt", "valuation_report", "lease_agreement", "valuation", "lease", "title_search", "distribution", "other"]);
 const mimeExtensions: Record<string, string> = {
   "application/pdf": "pdf",
   "image/jpeg": "jpg",

@@ -33,7 +33,7 @@ create table if not exists public.asset_documents (
   id uuid primary key default gen_random_uuid(),
   asset_id uuid not null references public.demo_assets(id) on delete restrict,
   uploader_id uuid not null references auth.users(id) on delete restrict,
-  document_type text not null check (document_type in ('valuation','lease','title_search','distribution','other')),
+  document_type text not null check (document_type in ('property_card','sale_deed','index_ii','encumbrance_certificate','approved_plans','occupancy_certificate','property_tax_receipt','valuation_report','lease_agreement','valuation','lease','title_search','distribution','other')),
   version integer not null check (version > 0),
   file_name text not null check (char_length(file_name) between 1 and 180),
   mime_type text not null check (mime_type in ('application/pdf','image/jpeg','image/png','image/webp')),
