@@ -99,6 +99,18 @@ alter table public.offering_reviews enable row level security;
 revoke all on public.offering_reviews from anon, authenticated;
 grant select, insert on public.offering_reviews to authenticated;
 
+create table if not exists public.demo_interest_requests (
+  id uuid primary key default gen_random_uuid(),
+  investor_id uuid not null references auth.users(id) on delete restrict,
+  asset_id uuid not null references public.demo_assets(id) on delete restrict,
+  proposal_id uuid not null references public.offering_proposals(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  unique (investor_id, proposal_id)
+);
+alter table public.demo_interest_requests enable row level security;
+revoke all on public.demo_interest_requests from anon, authenticated;
+grant select, insert on public.demo_interest_requests to authenticated;
+
 create table if not exists public.workflow_audit_events (
   id bigint generated always as identity primary key,
   actor_id uuid references auth.users(id) on delete set null,
@@ -270,6 +282,27 @@ create trigger validate_offering_review_before_insert
 before insert on public.offering_reviews
 for each row execute function public.validate_offering_review();
 
+create or replace function public.validate_demo_interest()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  proposal_asset uuid;
+begin
+  if new.investor_id <> auth.uid() or not public.has_demo_role('investor') then
+    raise exception 'Only the authenticated investor may register demo interest';
+  end if;
+  select asset_id into proposal_asset from public.offering_proposals where id = new.proposal_id;
+  if proposal_asset is null or proposal_asset <> new.asset_id or not public.offering_proposal_is_public(new.proposal_id) then
+    raise exception 'Interest can be recorded only for an approved public demo proposal';
+  end if;
+  return new;
+end;
+$$;
+create trigger validate_demo_interest_before_insert
+before insert on public.demo_interest_requests
+for each row execute function public.validate_demo_interest();
+
 create policy "Read owned, reviewable, or approved assets" on public.demo_assets
 for select to authenticated using (
   issuer_id = auth.uid() or public.has_demo_role('verifier') or public.has_demo_role('admin') or public.asset_is_public(id)
@@ -340,6 +373,14 @@ for insert to authenticated with check (
   and exists (select 1 from public.offering_proposals p where p.id = proposal_id and p.asset_id = asset_id)
 );
 
+create policy "Investors read their own demo interest" on public.demo_interest_requests
+for select to authenticated using (investor_id = auth.uid());
+create policy "Investors register interest in approved demo proposals" on public.demo_interest_requests
+for insert to authenticated with check (
+  investor_id = auth.uid() and public.has_demo_role('investor')
+  and public.offering_proposal_is_public(proposal_id)
+);
+
 create policy "Admins read workflow audit" on public.workflow_audit_events
 for select to authenticated using (public.has_demo_role('admin'));
 
@@ -398,6 +439,9 @@ begin
   elsif tg_table_name = 'offering_reviews' then
     insert into public.workflow_audit_events(actor_id, actor_role, event_type, target_id, details)
     values (new.reviewer_id, 'verifier', 'OFFERING_REVIEWED', new.asset_id, jsonb_build_object('proposalId', new.proposal_id, 'decision', new.decision));
+  elsif tg_table_name = 'demo_interest_requests' then
+    insert into public.workflow_audit_events(actor_id, actor_role, event_type, target_id, details)
+    values (new.investor_id, 'investor', 'DEMO_INTEREST_RECORDED', new.asset_id, jsonb_build_object('proposalId', new.proposal_id));
   end if;
   return new;
 end;
@@ -408,9 +452,10 @@ create trigger audit_asset_submission after insert on public.asset_submissions f
 create trigger audit_asset_review after insert on public.asset_reviews for each row execute function public.record_workflow_event();
 create trigger audit_offering_proposal after insert on public.offering_proposals for each row execute function public.record_workflow_event();
 create trigger audit_offering_review after insert on public.offering_reviews for each row execute function public.record_workflow_event();
+create trigger audit_demo_interest after insert on public.demo_interest_requests for each row execute function public.record_workflow_event();
 
 revoke update, delete, truncate on public.demo_assets, public.asset_documents, public.asset_submissions,
-  public.asset_reviews, public.offering_proposals, public.offering_reviews, public.workflow_audit_events
+  public.asset_reviews, public.offering_proposals, public.offering_reviews, public.demo_interest_requests, public.workflow_audit_events
 from anon, authenticated, service_role;
 
 grant usage, select on sequence public.workflow_audit_events_id_seq to service_role;

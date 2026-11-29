@@ -13,13 +13,13 @@ type Proposal = { id: string; title: string; summary: string; rights_summary: st
 type Asset = { id: string; issuer_id: string; name: string; description: string; city: string; locality: string; property_type: string; area_sqft: number; created_at: string; asset_documents: Doc[]; asset_submissions: Submission[]; offering_proposals: Proposal[] };
 type AuditEvent = { id: number; actor_role: string; event_type: string; target_id: string | null; details: Record<string, unknown>; created_at: string };
 type UserRow = { id: string; email: string; roles: string[] };
-type Props = { role: Role; assets: Asset[]; auditEvents?: AuditEvent[]; workflowError?: string | null };
+type Props = { role: Role; assets: Asset[]; auditEvents?: AuditEvent[]; interestProposalIds?: string[]; workflowError?: string | null };
 
-export function RoleActions({ role, assets, auditEvents = [], workflowError }: Props) {
+export function RoleActions({ role, assets, auditEvents = [], interestProposalIds = [], workflowError }: Props) {
   if (workflowError) return <div className="role-action-error" role="alert">{workflowError}</div>;
   if (role === "issuer") return <IssuerActions assets={assets}/>;
   if (role === "verifier") return <VerifierActions assets={assets}/>;
-  if (role === "investor") return <InvestorActions assets={assets}/>;
+  if (role === "investor") return <InvestorActions assets={assets} interestProposalIds={interestProposalIds}/>;
   return <AdminActions events={auditEvents}/>;
 }
 
@@ -177,11 +177,25 @@ function VerifierActions({ assets }: { assets: Asset[] }) {
   </div>;
 }
 
-function InvestorActions({ assets }: { assets: Asset[] }) {
+function InvestorActions({ assets, interestProposalIds }: { assets: Asset[]; interestProposalIds: string[] }) {
+  const router = useRouter();
+  const [busyProposal, setBusyProposal] = useState("");
+  const [message, setMessage] = useState("");
+  async function registerInterest(proposalId: string) {
+    setBusyProposal(proposalId); setMessage("");
+    try {
+      const result = await api(`/api/offerings/${proposalId}/interest`, "POST", {});
+      setMessage(result.alreadyRegistered ? "Your demo interest is already recorded." : "Demo interest recorded. This is not an order or reservation.");
+      router.refresh();
+    } catch (error) { setMessage(errorMessage(error)); }
+    finally { setBusyProposal(""); }
+  }
   return <div className="role-action-stack">
     <section className="role-action-panel" id="feature-public-records"><Header icon={FileText} title="Approved public property records" detail="Only metadata for independently approved demo submissions is shown. Uploaded evidence files remain private."/>
-      {assets.length === 0 ? <Empty>No approved demo records are available yet.</Empty> : assets.map((asset) => { const submission = latest(asset.asset_submissions); return <article className="role-record" key={asset.id}><div className="role-record-head"><div><h3>{asset.name}</h3><p>{asset.city} · {asset.locality} · {asset.property_type} · {Number(asset.area_sqft).toLocaleString()} sq ft</p></div><Status value="approved"/></div><p>{asset.description}</p><div className="role-doc-list"><b>Committed evidence metadata</b>{(asset.asset_documents ?? []).filter((doc) => submission?.document_ids.includes(doc.id)).map((doc) => <div className="role-doc-row" key={doc.id}><span>{doc.document_type.replaceAll("_", " ")} · v{doc.version}</span><code>SHA-256 · {doc.sha256}</code></div>)}</div><div className="role-fact"><span>MANIFEST COMMITMENT</span><code>{submission?.manifest_sha256}</code></div></article>; })}
+      {assets.length === 0 ? <Empty>No approved demo records are available yet.</Empty> : assets.map((asset) => { const submission = latest(asset.asset_submissions); const approvedProposals = (asset.offering_proposals ?? []).filter((proposal) => latest(proposal.offering_reviews)?.decision === "approved"); return <article className="role-record" key={asset.id}><div className="role-record-head"><div><h3>{asset.name}</h3><p>{asset.city} · {asset.locality} · {asset.property_type} · {Number(asset.area_sqft).toLocaleString()} sq ft</p></div><Status value="approved"/></div><p>{asset.description}</p><div className="role-doc-list"><b>Committed evidence metadata</b>{(asset.asset_documents ?? []).filter((doc) => submission?.document_ids.includes(doc.id)).map((doc) => <div className="role-doc-row" key={doc.id}><span>{doc.document_type.replaceAll("_", " ")} · v{doc.version}</span><code>SHA-256 · {doc.sha256}</code></div>)}</div><div className="role-fact"><span>MANIFEST COMMITMENT</span><code>{submission?.manifest_sha256}</code></div>{approvedProposals.length > 0 && <div className="role-doc-list"><b>Approved fictional proposals</b>{approvedProposals.map((proposal) => <div className="role-record" key={proposal.id}><h3>{proposal.title}</h3><p>{proposal.summary}</p><p><b>Fictional rights:</b> {proposal.rights_summary}</p><button className="role-action-button" disabled={busyProposal === proposal.id || interestProposalIds.includes(proposal.id)} onClick={() => void registerInterest(proposal.id)}>{interestProposalIds.includes(proposal.id) ? "Demo interest recorded" : busyProposal === proposal.id ? "Recording…" : "Register demo interest"}</button></div>)}</div>}</article>; })}
     </section>
+    <p className="role-action-warning">Demo interest is a fictional expression of interest only. It does not reserve an allocation, create an order, collect funds, or request KYC or wallet details.</p>
+    {message && <p className="role-action-message" role="status">{message}</p>}
     <section className="role-action-panel" id="feature-research-assistant"><Header icon={SearchCheck} title="Research assistant" detail="Ask questions about the public fictional scenario. AI output remains a prompt for independent review."/><Link className="role-action-link" href="/explore#Investor%20AI">Open research assistant <ArrowUpRight size={16}/></Link></section>
     <section className="role-action-panel" id="feature-receipt-check"><Header icon={ShieldCheck} title="Receipt proof checker" detail="Check the local synthetic Merkle receipt example. Inclusion is not evidence of bank settlement or tax remittance."/><Link className="role-action-link" href="/explore#Distribution">Open receipt checker <ArrowUpRight size={16}/></Link></section>
   </div>;

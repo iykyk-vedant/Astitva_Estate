@@ -126,6 +126,9 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
   const auditResult = role === "admin"
     ? await client.from("workflow_audit_events").select("id,actor_role,event_type,target_id,details,created_at").order("created_at", { ascending: false }).limit(40)
     : { data: [], error: null };
+  const interestResult = role === "investor"
+    ? await client.from("demo_interest_requests").select("proposal_id").eq("investor_id", user.id)
+    : { data: [], error: null };
   const latest = <T extends { created_at: string }>(items?: T[] | null) => items?.length ? [...items].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] : null;
   const pendingAssetReviews = assets.flatMap((item) => item.asset_submissions ?? []).filter((submission) => !latest(submission.asset_reviews)).length;
   const pendingOfferingReviews = assets.flatMap((item) => item.offering_proposals ?? []).filter((proposal) => !latest(proposal.offering_reviews)).length;
@@ -155,7 +158,7 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
       { icon: Activity, label: "AUDIT EVENTS", value: String(auditResult.data?.length ?? 0).padStart(2, "0"), note: "Latest retained records" },
     ],
   };
-  const loadError = assetResult.error || auditResult.error;
+  const loadError = assetResult.error || auditResult.error || interestResult.error;
 
   return (
     <div className="role-shell">
@@ -175,7 +178,7 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
           <div className="role-head"><span className="section-kicker">{workspace.eyebrow}</span><h1>{workspace.title}</h1><p>{workspace.summary}</p></div>
           <div className="role-context"><ShieldCheck size={19}/><span>This workspace shows features for your granted role. All property, offering, and receipt examples are synthetic.</span></div>
           <div className="role-stat-grid">{dynamicMetrics[role].map((metric) => <Metric key={metric.label} {...metric}/>)}</div>
-          <RoleActions role={role} assets={assets} auditEvents={auditResult.data ?? []} workflowError={loadError ? "Role workflows are not installed yet. Apply supabase/migrations/20261129_role_workflows.sql to the connected Supabase project." : null}/>
+          <RoleActions role={role} assets={assets} auditEvents={auditResult.data ?? []} interestProposalIds={(interestResult.data ?? []).map((row) => row.proposal_id)} workflowError={loadError ? "Role workflows are not installed yet. Apply supabase/migrations/20261129_role_workflows.sql to the connected Supabase project." : null}/>
         </div>
       </main>
     </div>
