@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   const areaSqft = Number(body.areaSqft);
   const description = typeof body.description === "string" ? body.description.trim().slice(0, 1000) : "";
   if (body.fictionalDemo !== true || !name || !city || !locality || !propertyType || !Number.isFinite(areaSqft) || areaSqft <= 0 || areaSqft > 10000000) {
-    return NextResponse.json({ error: "Use complete details for a fictional demo property." }, { status: 400 });
+    return NextResponse.json({ error: "Complete all required property details using illustrative information." }, { status: 400 });
   }
 
   const { data, error } = await auth.client.from("demo_assets").insert({
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     property_type: propertyType,
     area_sqft: areaSqft,
   }).select("id,name,city,locality,property_type,area_sqft,created_at").single();
-  if (error || !data) return NextResponse.json({ error: "Could not create the demo property. Check that the workflow migration has been applied." }, { status: 400 });
+  if (error || !data) return NextResponse.json({ error: "Could not create the property record. Check that the workflow migration has been applied." }, { status: 400 });
   return NextResponse.json({ asset: data }, { status: 201 });
 }
 

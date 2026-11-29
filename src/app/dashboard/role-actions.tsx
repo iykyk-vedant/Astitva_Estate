@@ -85,7 +85,7 @@ function IssuerActions({ assets }: { assets: Asset[] }) {
     try {
       const values = new FormData(form);
       await api(`/api/assets/${assetId}/offerings`, "POST", { title: values.get("title"), summary: values.get("summary"), rightsSummary: values.get("rightsSummary"), fictionalDemo: values.get("fictionalDemo") === "on" });
-      setMessage("Fictional proposal added to the verifier queue. This does not create a sale or token.");
+      setMessage("Proposal added to the verifier queue. This does not create a sale or token.");
       form.reset(); router.refresh();
     } catch (error) { setMessage(errorMessage(error)); }
     finally { setBusy(false); }
@@ -93,21 +93,21 @@ function IssuerActions({ assets }: { assets: Asset[] }) {
 
   return <div className="role-action-stack">
     <section className="role-action-panel" id="feature-evidence">
-      <Header icon={FileCheck2} title="Create a fictional property record" detail="Start a demo asset, then append evidence versions and submit its manifest for review."/>
-      <DemoWarning/>
+      <Header icon={FileCheck2} title="Create a property record" detail="Create a property record, add versioned evidence, and submit its manifest for independent review."/>
+      <IllustrativeRecordsNotice/>
       <form className="role-action-form" onSubmit={createAsset}>
-        <Field label="Property name"><input className="role-action-input" name="name" minLength={3} maxLength={120} required placeholder="e.g. Astitva Meridian Demo"/></Field>
+        <Field label="Property name"><input className="role-action-input" name="name" minLength={3} maxLength={120} required placeholder="e.g. Astitva Meridian"/></Field>
         <div className="role-action-row"><Field label="City"><input className="role-action-input" name="city" required defaultValue="Mumbai"/></Field><Field label="Locality"><input className="role-action-input" name="locality" required defaultValue="Bandra Kurla Complex"/></Field></div>
         <div className="role-action-row"><Field label="Property type"><select className="role-action-input" name="propertyType"><option value="commercial">Commercial</option><option value="industrial">Industrial</option><option value="residential">Residential</option><option value="warehouse">Warehouse</option></select></Field><Field label="Area (sq ft)"><input className="role-action-input" name="areaSqft" type="number" min="1" max="10000000" step="0.01" required placeholder="42000"/></Field></div>
-        <Field label="Demo description"><textarea className="role-action-input" name="description" rows={2} maxLength={1000} placeholder="Fictional scenario description"/></Field>
-        <label className="role-action-check"><input type="checkbox" name="fictionalDemo" required/> I confirm this is fictional demo data.</label>
+        <Field label="Property summary"><textarea className="role-action-input" name="description" rows={2} maxLength={1000} placeholder="Describe the property and its record scope"/></Field>
+        <label className="role-action-check"><input type="checkbox" name="fictionalDemo" required/> I confirm this record uses illustrative information.</label>
         <button className="role-action-button" disabled={busy}>{busy ? "Saving…" : "Create property"}</button>
       </form>
     </section>
 
     <section className="role-action-panel" id="feature-placement">
-        <Header icon={Upload} title="Evidence and offering workflow" detail="Match the nine document categories in the ETHGlobal issuer checklist: eight required and one optional. Use synthetic samples only; approved records publish metadata only."/>
-      {assets.length === 0 ? <Empty>No properties yet. Create a fictional property above to start the workflow.</Empty> : assets.map((asset) => {
+        <Header icon={Upload} title="Evidence and offering workflow" detail="Match the nine document categories in the ETHGlobal issuer checklist: eight required and one optional. Use synthetic files only; approved records publish metadata only."/>
+      {assets.length === 0 ? <Empty>No properties yet. Create a property record above to begin.</Empty> : assets.map((asset) => {
         const submission = latest(asset.asset_submissions);
         const review = submission ? latest(submission.asset_reviews) : null;
         const documents = [...(asset.asset_documents ?? [])].sort((a, b) => a.document_type.localeCompare(b.document_type) || a.version - b.version);
@@ -122,17 +122,17 @@ function IssuerActions({ assets }: { assets: Asset[] }) {
           {submission && <p className="role-action-hint">Latest manifest · {submission.manifest_sha256.slice(0, 24)}… · submitted {date(submission.submitted_at)}</p>}
           {review?.rationale && <p className="role-action-hint">Verifier note: {review.rationale}</p>}
           <form className="role-action-upload" onSubmit={(event) => { event.preventDefault(); void uploadEvidence(asset.id, event.currentTarget); }}>
-      <Field label="Checklist document category"><select className="role-action-input" name="documentType">{issuerEvidenceChecklist.map((item) => <option key={item.type} value={item.type}>{item.label} · {item.required ? "Required" : "Optional"}</option>)}<option value="distribution">Distribution statement · optional extra</option><option value="other">Other demo evidence · optional extra</option></select></Field>
+      <Field label="Checklist document category"><select className="role-action-input" name="documentType">{issuerEvidenceChecklist.map((item) => <option key={item.type} value={item.type}>{item.label} · {item.required ? "Required" : "Optional"}</option>)}<option value="distribution">Distribution statement · optional extra</option><option value="other">Additional evidence · optional</option></select></Field>
             <Field label="PDF or image · 10 MB max"><input className="role-action-input" type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp" required/></Field>
             <label className="role-action-check"><input type="checkbox" name="fictionalDemo" required/> Synthetic file only</label>
             <button className="role-action-button" disabled={busy}>Add evidence version</button>
           </form>
           <div className="role-action-row role-action-buttons"><button className="role-action-button" disabled={busy || requiredCount < 8} onClick={() => void submitAsset(asset.id)}>{requiredCount < 8 ? `Upload ${8 - requiredCount} more required categories` : "Submit checklist for review"}</button>{submission && review?.decision === "approved" && <span className="role-action-hint">This version has been independently approved.</span>}</div>
           {canPropose && <form className="role-action-form role-offering-form" onSubmit={(event) => { event.preventDefault(); void propose(asset.id, event.currentTarget); }}>
-            <h4>Propose a fictional placement</h4><Field label="Proposal title"><input className="role-action-input" name="title" minLength={3} maxLength={120} required placeholder="Demo placement proposal"/></Field>
-            <Field label="Summary"><textarea className="role-action-input" name="summary" minLength={10} maxLength={2000} rows={2} required placeholder="Describe the fictional proposal."/></Field>
-            <Field label="Rights summary"><textarea className="role-action-input" name="rightsSummary" minLength={10} maxLength={2000} rows={2} required placeholder="Describe the fictional rights scenario."/></Field>
-            <label className="role-action-check"><input type="checkbox" name="fictionalDemo" required/> I confirm this proposal is fictional and creates no token or sale.</label>
+            <h4>Propose a reference placement</h4><Field label="Proposal title"><input className="role-action-input" name="title" minLength={3} maxLength={120} required placeholder="Placement proposal title"/></Field>
+            <Field label="Summary"><textarea className="role-action-input" name="summary" minLength={10} maxLength={2000} rows={2} required placeholder="Describe the proposed placement."/></Field>
+            <Field label="Rights summary"><textarea className="role-action-input" name="rightsSummary" minLength={10} maxLength={2000} rows={2} required placeholder="Summarize the proposed rights for review."/></Field>
+            <label className="role-action-check"><input type="checkbox" name="fictionalDemo" required/> I confirm this proposal is illustrative and does not create a token or sale.</label>
             <button className="role-action-button" disabled={busy}>Send proposal to verifier</button>
           </form>}
           {asset.offering_proposals?.map((proposal) => { const decision = latest(proposal.offering_reviews); return <div className="role-doc-row" key={proposal.id}><span>{proposal.title}</span><Status value={decision?.decision ?? "proposed"}/></div>; })}
@@ -140,7 +140,7 @@ function IssuerActions({ assets }: { assets: Asset[] }) {
       })}
       {message && <p className="role-action-message" role="status">{message}</p>}
     </section>
-    <section className="role-action-panel" id="feature-distributions"><Header icon={FileText} title="Distribution commitments" detail="The existing sample receipt verifier remains available for the local fictional Merkle proof. This workspace does not execute payments or tax calculations."/><Link className="role-action-link" href="/explore#Distribution">Open receipt and distribution demo <ArrowUpRight size={16}/></Link></section>
+    <section className="role-action-panel" id="feature-distributions"><Header icon={FileText} title="Distribution commitments" detail="The existing reference receipt verifier remains available for the local reference Merkle proof. This workspace does not execute payments or tax calculations."/><Link className="role-action-link" href="/explore#Distribution">Open receipt and distribution records <ArrowUpRight size={16}/></Link></section>
     <PollarWallet role="issuer"/>
   </div>;
 }
@@ -187,9 +187,9 @@ function VerifierActions({ assets }: { assets: Asset[] }) {
       </article>)}
     </section>
     <section className="role-action-panel" id="feature-offering-review"><Header icon={FileCheck2} title="Placement proposal reviews" detail="Review issuer proposal descriptions and rights summaries. Approval records do not activate a token or an investment offering."/>
-      {proposals.length === 0 ? <Empty>No placement proposals are waiting for review.</Empty> : proposals.map(({ asset, proposal }) => <article className="role-record" key={proposal.id}><div className="role-record-head"><div><h3>{proposal.title}</h3><p>{asset.name} · {date(proposal.created_at)}</p></div><Status value="proposed"/></div><p className="role-action-hint">{proposal.summary}</p><p className="role-action-hint"><b>Fictional rights:</b> {proposal.rights_summary}</p><form className="role-action-form" onSubmit={(event) => { event.preventDefault(); void reviewProposal(proposal.id, event.currentTarget); }}><Field label="Decision"><select className="role-action-input" name="decision"><option value="approved">Approve proposal description</option><option value="changes_requested">Request changes</option><option value="rejected">Reject proposal</option></select></Field><Field label="Rationale"><textarea className="role-action-input" name="rationale" minLength={10} maxLength={2000} rows={2} required/></Field><button className="role-action-button" disabled={busy}>Append proposal review</button></form></article>)}
+      {proposals.length === 0 ? <Empty>No placement proposals are waiting for review.</Empty> : proposals.map(({ asset, proposal }) => <article className="role-record" key={proposal.id}><div className="role-record-head"><div><h3>{proposal.title}</h3><p>{asset.name} · {date(proposal.created_at)}</p></div><Status value="proposed"/></div><p className="role-action-hint">{proposal.summary}</p><p className="role-action-hint"><b>Proposed rights:</b> {proposal.rights_summary}</p><form className="role-action-form" onSubmit={(event) => { event.preventDefault(); void reviewProposal(proposal.id, event.currentTarget); }}><Field label="Decision"><select className="role-action-input" name="decision"><option value="approved">Approve proposal description</option><option value="changes_requested">Request changes</option><option value="rejected">Reject proposal</option></select></Field><Field label="Rationale"><textarea className="role-action-input" name="rationale" minLength={10} maxLength={2000} rows={2} required/></Field><button className="role-action-button" disabled={busy}>Append proposal review</button></form></article>)}
     </section>
-    <section className="role-action-panel" id="feature-review-scope"><Header icon={ShieldCheck} title="Review boundaries" detail="A file hash verifies the bytes supplied. It does not prove a document’s authenticity, property title, legal compliance, eligibility, or settlement."/><Link className="role-action-link" href="/explore#Auditor">Read the demo limitations <ArrowUpRight size={16}/></Link></section>
+    <section className="role-action-panel" id="feature-review-scope"><Header icon={ShieldCheck} title="Review boundaries" detail="A file hash verifies the bytes supplied. It does not prove a document’s authenticity, property title, legal compliance, eligibility, or settlement."/><Link className="role-action-link" href="/explore#Auditor">Read platform limitations <ArrowUpRight size={16}/></Link></section>
     {message && <p className="role-action-message" role="status">{message}</p>}
   </div>;
 }
@@ -202,18 +202,18 @@ function InvestorActions({ assets, interestProposalIds }: { assets: Asset[]; int
     setBusyProposal(proposalId); setMessage("");
     try {
       const result = await api(`/api/offerings/${proposalId}/interest`, "POST", {});
-      setMessage(result.alreadyRegistered ? "Your demo interest is already recorded." : "Demo interest recorded. This is not an order or reservation.");
+      setMessage(result.alreadyRegistered ? "Your interest is already recorded." : "Interest recorded. This does not create an order or reservation.");
       router.refresh();
     } catch (error) { setMessage(errorMessage(error)); }
     finally { setBusyProposal(""); }
   }
   return <div className="role-action-stack">
-    <section className="role-action-panel" id="feature-public-records"><Header icon={FileText} title="Approved public property records" detail="Only metadata for independently approved demo submissions is shown. Uploaded evidence files remain private."/>
-      {assets.length === 0 ? <Empty>No approved demo records are available yet.</Empty> : assets.map((asset) => { const submission = latest(asset.asset_submissions); const approvedProposals = (asset.offering_proposals ?? []).filter((proposal) => latest(proposal.offering_reviews)?.decision === "approved"); return <article className="role-record" key={asset.id}><div className="role-record-head"><div><h3>{asset.name}</h3><p>{asset.city} · {asset.locality} · {asset.property_type} · {Number(asset.area_sqft).toLocaleString()} sq ft</p></div><Status value="approved"/></div><p>{asset.description}</p><div className="role-doc-list"><b>Committed evidence metadata</b>{(asset.asset_documents ?? []).filter((doc) => submission?.document_ids.includes(doc.id)).map((doc) => <div className="role-doc-row" key={doc.id}><span>{doc.document_type.replaceAll("_", " ")} · v{doc.version}</span><code>SHA-256 · {doc.sha256}</code></div>)}</div><div className="role-fact"><span>MANIFEST COMMITMENT</span><code>{submission?.manifest_sha256}</code></div>{approvedProposals.length > 0 && <div className="role-doc-list"><b>Approved fictional proposals</b>{approvedProposals.map((proposal) => <div className="role-record" key={proposal.id}><h3>{proposal.title}</h3><p>{proposal.summary}</p><p><b>Fictional rights:</b> {proposal.rights_summary}</p><button className="role-action-button" disabled={busyProposal === proposal.id || interestProposalIds.includes(proposal.id)} onClick={() => void registerInterest(proposal.id)}>{interestProposalIds.includes(proposal.id) ? "Demo interest recorded" : busyProposal === proposal.id ? "Recording…" : "Register demo interest"}</button></div>)}</div>}</article>; })}
+    <section className="role-action-panel" id="feature-public-records"><Header icon={FileText} title="Approved public property records" detail="Only metadata for independently approved submissions is shown. Uploaded evidence files remain private."/>
+      {assets.length === 0 ? <Empty>No approved records are available yet.</Empty> : assets.map((asset) => { const submission = latest(asset.asset_submissions); const approvedProposals = (asset.offering_proposals ?? []).filter((proposal) => latest(proposal.offering_reviews)?.decision === "approved"); return <article className="role-record" key={asset.id}><div className="role-record-head"><div><h3>{asset.name}</h3><p>{asset.city} · {asset.locality} · {asset.property_type} · {Number(asset.area_sqft).toLocaleString()} sq ft</p></div><Status value="approved"/></div><p>{asset.description}</p><div className="role-doc-list"><b>Committed evidence metadata</b>{(asset.asset_documents ?? []).filter((doc) => submission?.document_ids.includes(doc.id)).map((doc) => <div className="role-doc-row" key={doc.id}><span>{doc.document_type.replaceAll("_", " ")} · v{doc.version}</span><code>SHA-256 · {doc.sha256}</code></div>)}</div><div className="role-fact"><span>MANIFEST COMMITMENT</span><code>{submission?.manifest_sha256}</code></div>{approvedProposals.length > 0 && <div className="role-doc-list"><b>Approved proposals</b>{approvedProposals.map((proposal) => <div className="role-record" key={proposal.id}><h3>{proposal.title}</h3><p>{proposal.summary}</p><p><b>Proposed rights:</b> {proposal.rights_summary}</p><button className="role-action-button" disabled={busyProposal === proposal.id || interestProposalIds.includes(proposal.id)} onClick={() => void registerInterest(proposal.id)}>{interestProposalIds.includes(proposal.id) ? "Interest recorded" : busyProposal === proposal.id ? "Recording…" : "Register interest"}</button></div>)}</div>}</article>; })}
     </section>
-    <p className="role-action-warning">Demo interest is a fictional expression of interest only. It does not reserve an allocation, create an order, collect funds, or request KYC or wallet details.</p>
+    <p className="role-action-warning">This is an expression of interest only. It does not reserve an allocation, create an order, collect funds, or request KYC or wallet details.</p>
     {message && <p className="role-action-message" role="status">{message}</p>}
-    <section className="role-action-panel" id="feature-research-assistant"><Header icon={SearchCheck} title="Research assistant" detail="Ask questions about the public fictional scenario. AI output remains a prompt for independent review."/><Link className="role-action-link" href="/explore#Investor%20AI">Open research assistant <ArrowUpRight size={16}/></Link></section>
+    <section className="role-action-panel" id="feature-research-assistant"><Header icon={SearchCheck} title="Research assistant" detail="Ask questions about public property records. AI output remains a prompt for independent review."/><Link className="role-action-link" href="/explore#Investor%20AI">Open research assistant <ArrowUpRight size={16}/></Link></section>
     <section className="role-action-panel" id="feature-receipt-check"><Header icon={ShieldCheck} title="Receipt proof checker" detail="Check the local synthetic Merkle receipt example. Inclusion is not evidence of bank settlement or tax remittance."/><Link className="role-action-link" href="/explore#Distribution">Open receipt checker <ArrowUpRight size={16}/></Link></section>
     <PollarWallet role="investor"/>
   </div>;
@@ -247,7 +247,7 @@ function AdminActions({ events }: { events: AuditEvent[] }) {
   return <div className="role-action-stack">
     <section className="role-action-panel" id="feature-role-management"><Header icon={Users} title="Trusted role management" detail="Grant or revoke roles for existing Supabase Auth accounts. New accounts must be created in Supabase first."/><p className="role-action-warning">Role changes are privileged and recorded in the audit history. Never grant a role to an account you have not verified.</p>{loading ? <Empty>Loading accounts…</Empty> : error ? <p className="role-action-error" role="alert">{error}</p> : users.length === 0 ? <Empty>No Supabase Auth accounts were found.</Empty> : users.map((user) => <article className="role-record role-admin-user" key={user.id}><div><h3>{user.email || "No email"}</h3><small>{user.id}</small><p>Current roles: {user.roles.length ? user.roles.join(", ") : "none"}</p></div><div className="role-admin-controls"><select aria-label={`Role for ${user.email}`} className="role-action-input" value={roleByUser[user.email] ?? "investor"} onChange={(event) => setRoleByUser((current) => ({ ...current, [user.email]: event.target.value as Role }))}><option value="issuer">Issuer</option><option value="verifier">Verifier</option><option value="investor">Investor</option><option value="admin">Admin</option></select><button className="role-action-button" disabled={!!busyEmail} onClick={() => void changeRole(user.email, "grant")}>{busyEmail === user.email ? "Saving…" : "Grant"}</button><button className="role-action-button secondary" disabled={!!busyEmail || !user.roles.includes(roleByUser[user.email] ?? "investor")} onClick={() => void changeRole(user.email, "revoke")}>Revoke</button></div></article>)}{message && <p className="role-action-message" role="status">{message}</p>}</section>
     <section className="role-action-panel" id="feature-audit-activity"><Header icon={ShieldCheck} title="Recent audit activity" detail="Append-only events from property, evidence, review, proposal, and role workflows."/>{events.length ? events.map((event) => <div className="role-doc-row" key={event.id}><span>{event.event_type.replaceAll("_", " ")} · {event.actor_role}</span><small>{date(event.created_at)}</small><code>{event.target_id ?? "—"}</code></div>) : <Empty>No workflow events recorded yet.</Empty>}</section>
-    <section className="role-action-panel" id="feature-demo-boundaries"><Header icon={FileText} title="Demo controls" detail="All asset and proposal records remain fictional. The dashboard cannot issue a real security token, transfer title, collect investor KYC, or move funds."/></section>
+    <section className="role-action-panel" id="feature-product-boundaries"><Header icon={FileText} title="Operating boundaries" detail="This workspace supports recordkeeping and review. It does not issue a security token, transfer title, collect investor KYC, or move funds."/></section>
   </div>;
 }
 
@@ -259,8 +259,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="role-action-field"><span>{label}</span>{children}</label>;
 }
 
-function DemoWarning() {
-  return <p className="role-action-warning">Use fictional demonstration data and synthetic files only. Do not upload real title deeds, contracts, PAN/Aadhaar, bank, or investor information.</p>;
+function IllustrativeRecordsNotice() {
+  return <p className="role-action-warning">This environment uses illustrative property records. Upload synthetic files only; never upload real title deeds, contracts, tax IDs, bank details, or investor information.</p>;
 }
 
 function Empty({ children }: { children: ReactNode }) {

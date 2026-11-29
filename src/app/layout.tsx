@@ -3,10 +3,11 @@ import "./styles.css";
 import "./refinement.css";
 import "./public.css";
 import "./workflows.css";
+import "./platform.css";
 
 export const metadata: Metadata = {
-  title: "Astitva Estate | Property evidence on Solana",
-  description: "Fictional Indian commercial-property registry demonstration with investor evidence briefing and receipt verification.",
+  title: "Astitva Estate | Property records and workflows",
+  description: "Coordinate property evidence, independent review, placement activity, and distribution records in one role-based workspace.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

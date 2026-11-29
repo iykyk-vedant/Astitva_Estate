@@ -11,7 +11,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const summary = cleanText(body.summary, 10, 2000);
   const rightsSummary = cleanText(body.rightsSummary, 10, 2000);
   if (body.fictionalDemo !== true || !title || !summary || !rightsSummary) {
-    return NextResponse.json({ error: "Complete the fictional proposal fields and confirm it is demo data." }, { status: 400 });
+    return NextResponse.json({ error: "Complete all proposal fields and confirm this is illustrative information." }, { status: 400 });
   }
   const { data, error } = await auth.client.from("offering_proposals").insert({ asset_id: assetId, issuer_id: auth.user.id, title, summary, rights_summary: rightsSummary }).select("id,title,summary,rights_summary,created_at").single();
   if (error || !data) return NextResponse.json({ error: "A proposal requires an approved evidence submission." }, { status: 400 });

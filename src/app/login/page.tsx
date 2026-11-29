@@ -1,11 +1,44 @@
 import Link from "next/link";
-import { Building2, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Building2, FileCheck2, LockKeyhole, ShieldCheck } from "lucide-react";
 import { authConfigured } from "../../lib/auth/supabase";
 import { signIn } from "./actions";
 
-const messages: Record<string,string> = { setup: "Sign-in is not configured. Add the Supabase URL and publishable key to .env.local.", credentials: "The email or password was not accepted.", role: "This account has no access to the requested workspace. Ask an operator to grant its role." };
+const messages: Record<string, string> = {
+  setup: "Sign-in is not configured. Add the Supabase URL and publishable key to .env.local.",
+  credentials: "The email or password was not accepted.",
+  role: "This account does not have access to the requested workspace. Ask an administrator to assign its role.",
+};
+
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const query = await searchParams;
   const configured = authConfigured();
-  return <main className="auth-page"><div className="auth-top"><Link href="/" className="public-brand"><span><Building2 size={21}/></span><b>ASTITVA ESTATE</b></Link><Link href="/explore" className="quiet-link">Explore public registry</Link></div><div className="auth-grid"><section className="auth-intro"><span className="section-kicker">ROLE ACCESS / SOLANA</span><h1>Your workspace for<br/><em>verifiable records.</em></h1><p>Sign in with an operator-provisioned account to view the issuer, verifier, investor, or admin workspace.</p><div className="auth-assurance"><ShieldCheck size={22}/><div><b>Roles are assigned by an operator</b><span>Signing in cannot grant a new role or approve evidence.</span></div></div></section><section className="auth-card"><div className="auth-lock"><LockKeyhole size={22}/></div><span className="section-kicker">AUTHORIZED ACCESS</span><h2>Welcome back</h2><p>Use the email and password for your assigned role.</p>{query.error && <div className="form-error" role="alert">{messages[query.error] ?? "Sign-in failed. Please try again."}</div>}{!configured && <div className="form-error" role="status">Authentication needs a Supabase project. The public explorer is available now.</div>}<form action={signIn}><input type="hidden" name="next" value={query.next?.startsWith("/dashboard/") ? query.next : ""}/><label htmlFor="email">Email address</label><input id="email" name="email" type="email" autoComplete="username" required placeholder="name@example.com"/><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required placeholder="Your password"/><button className="auth-submit" type="submit" disabled={!configured}>Sign in to workspace</button></form><p className="auth-footnote">Demo property and financial figures are fictional. No real investor onboarding occurs here.</p></section></div><footer className="public-footer"><span>ASTITVA ESTATE · HACKATHON PROTOTYPE</span><span>No legal title or payment claim</span></footer></main>;
+  return <main className="auth-page">
+    <header className="auth-top">
+      <Link href="/" className="public-brand"><span><Building2 size={20}/></span><b>ASTITVA <i>ESTATE</i></b></Link>
+      <Link href="/explore" className="quiet-link">Registry explorer <ArrowUpRight size={14}/></Link>
+    </header>
+    <div className="auth-grid">
+      <section className="auth-intro">
+        <span className="section-kicker">SECURE WORKSPACE ACCESS</span>
+        <h1>One record.<br/><em>Defined roles.</em></h1>
+        <p>Sign in to the workspace assigned to your account. Your role determines which records and actions are available.</p>
+        <div className="auth-assurance"><ShieldCheck size={21}/><div><b>Access is managed by your administrator</b><span>Signing in does not grant a role or authorize a blockchain transaction.</span></div></div>
+        <div className="auth-assurance"><FileCheck2 size={21}/><div><b>Evidence keeps its history</b><span>Uploaded files stay private while authorized reviewers work with them.</span></div></div>
+      </section>
+      <section className="auth-card">
+        <div className="auth-lock"><LockKeyhole size={20}/></div>
+        <span className="section-kicker">ACCOUNT SIGN-IN</span><h2>Welcome back</h2><p>Use the credentials for your assigned workspace.</p>
+        {query.error && <div className="form-error" role="alert">{messages[query.error] ?? "Sign-in failed. Please try again."}</div>}
+        {!configured && <div className="form-error" role="status">Authentication needs a Supabase project. The public registry explorer is available meanwhile.</div>}
+        <form action={signIn}>
+          <input type="hidden" name="next" value={query.next?.startsWith("/dashboard/") ? query.next : ""}/>
+          <label htmlFor="email">Email address</label><input id="email" name="email" type="email" autoComplete="username" required placeholder="name@company.com"/>
+          <label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required placeholder="Enter your password"/>
+          <button className="auth-submit" type="submit" disabled={!configured}>Continue to workspace <ArrowUpRight size={15}/></button>
+        </form>
+        <p className="auth-footnote">Workspace sign-in is separate from Solana wallet connection. Only use approved illustrative records in this environment.</p>
+      </section>
+    </div>
+    <footer className="public-footer"><span>ASTITVA ESTATE · SECURE WORKSPACE</span><span>Access is role-based and auditable</span></footer>
+  </main>;
 }
