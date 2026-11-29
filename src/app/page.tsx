@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandLogo from "./brand-logo";
 import { Activity, ArrowDownRight, ArrowUpRight, Building2, FileCheck2, Fingerprint, Landmark, Layers3, SearchCheck, ShieldCheck, Sparkles, Users } from "lucide-react";
 
 const workspaces = [
@@ -11,7 +12,7 @@ const workspaces = [
 export default function Landing() {
   return <main className="landing">
     <header className="public-header">
-      <Link href="/" className="public-brand"><span><Building2 size={20}/></span><b>ASTITVA <i>ESTATE</i></b></Link>
+      <Link href="/" className="public-brand" aria-label="Astitva Estate home"><BrandLogo/></Link>
       <nav aria-label="Main navigation"><a href="#platform">Platform</a><a href="#workspaces">Workspaces</a><Link href="/explore">Registry explorer</Link></nav>
       <Link href="/login" className="header-login">Sign in <ArrowUpRight size={16}/></Link>
     </header>

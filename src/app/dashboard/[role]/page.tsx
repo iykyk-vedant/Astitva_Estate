@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandLogo from "../../brand-logo";
 import { redirect } from "next/navigation";
 import {
   Activity,
@@ -166,7 +167,7 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
   return (
     <div className="role-shell">
       <aside className="role-sidebar">
-        <Link href="/" className="public-brand"><span><Building2 size={20}/></span><b>ASTITVA ESTATE</b></Link>
+        <Link href="/" className="public-brand" aria-label="Astitva Estate home"><BrandLogo/></Link>
         <p>ROLE WORKSPACE</p>
         <div className="active-role"><ShieldCheck size={18}/>{role.toUpperCase()}</div>
         <nav aria-label={`${role} workspace navigation`}>

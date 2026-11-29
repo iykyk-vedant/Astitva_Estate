@@ -21,7 +21,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .landing { background: var(--platform-paper); color: var(--platform-ink); }
 .public-header { max-width: 1500px; height: 76px; padding: 0 clamp(22px, 5.4vw, 88px); border-bottom: 1px solid #e7e9e3; }
 .public-brand { gap: 10px; color: var(--platform-ink); }
-.public-brand > span { width: 35px; height: 35px; color: #fff; background: var(--platform-green); border-radius: 10px; }
+.public-brand { flex: 0 0 auto; }
+.brand-logo { display: block; width: 105px; height: 70px; object-fit: contain; }
+.brand .brand-logo { width: 116px; height: 77px; }
 .public-brand b { font-size: 13px; letter-spacing: .12em; }
 .public-brand b i { color: var(--platform-muted); font-style: normal; font-weight: 500; }
 .public-header nav { gap: clamp(18px, 2.8vw, 42px); }
@@ -219,7 +221,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .form-error { border-radius: 5px; background: #fbf2e8; color: #815735; }
 .role-sidebar { width: 232px; background: #17392f; }
 .role-sidebar .public-brand { color: #eff3ed; }
-.role-sidebar .public-brand > span { background: #dbe6da; color: var(--platform-green); }
+.role-sidebar .public-brand .brand-logo { width: 100px; height: 67px; }
 .role-sidebar > p { color: #b1c7b8; font-size: 9px; letter-spacing: .13em; }
 .active-role { border-left-color: #b9a171; border-radius: 5px; background: #275241; color: #f1e2bf; }
 .role-sidebar nav a { border-radius: 5px; color: #d0ddd3; font-size: 12px; }
@@ -366,6 +368,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .role-sidebar .active-role { padding: 7px 6px; }
   .role-sidebar .public-brand b { font-size: 10px; }
   .role-network { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+@media (max-width: 800px) {
+  .public-brand .brand-logo { width: 90px; height: 60px; }
+}
+@media (max-width: 700px) {
+  .role-sidebar .public-brand { height: 54px; }
+  .role-sidebar .public-brand .brand-logo { width: 81px; height: 54px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

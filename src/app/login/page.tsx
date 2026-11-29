@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, Building2, FileCheck2, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, FileCheck2, LockKeyhole, ShieldCheck } from "lucide-react";
+import BrandLogo from "../brand-logo";
 import { authConfigured } from "../../lib/auth/supabase";
 import { signIn } from "./actions";
 
@@ -14,7 +15,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const configured = authConfigured();
   return <main className="auth-page">
     <header className="auth-top">
-      <Link href="/" className="public-brand"><span><Building2 size={20}/></span><b>ASTITVA <i>ESTATE</i></b></Link>
+      <Link href="/" className="public-brand" aria-label="Astitva Estate home"><BrandLogo/></Link>
       <Link href="/explore" className="quiet-link">Registry explorer <ArrowUpRight size={14}/></Link>
     </header>
     <div className="auth-grid">
