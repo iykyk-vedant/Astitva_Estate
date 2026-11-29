@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { signOut } from "../../login/actions";
+import { RoleActions } from "../role-actions";
 import { isRole, roleHome, type Role } from "../../../lib/auth/roles";
 import { requireRole } from "../../../lib/auth/session";
 import { asset, documents, offering, proof, receipts, money } from "../../../lib/scenario";
@@ -64,7 +65,7 @@ const workspaces: Record<Role, Workspace> = {
     ],
     features: [
       { id: "valuation-review", nav: "Valuation comparison", title: "Compare valuation versions", detail: "The issuer reports an area-assumption change in v2. Review the source documents and the prior commitment.", href: "/explore#Evidence", action: "Open evidence history", icon: SearchCheck },
-      { id: "source-review", nav: "Source commitments", title: "Inspect source commitments", detail: "Check the title-search and lease commitments while keeping source authenticity separate from their hashes.", href: "/explore#Evidence", action: "Review committed sources", icon: FileText },
+      { id: "offering-review", nav: "Placement proposals", title: "Review placement proposals", detail: "Assess the issuer’s fictional summary and rights description without activating a token or sale.", href: "/explore#Placement", action: "Open proposal context", icon: FileText },
       { id: "review-scope", nav: "Review scope", title: "Record a bounded review", detail: "The prototype does not issue legal title, eligibility, or compliance determinations.", href: "/explore#Auditor", action: "Read record limitations", icon: ShieldCheck },
     ],
     insights: [
@@ -103,9 +104,9 @@ const workspaces: Record<Role, Workspace> = {
       { icon: LockKeyhole, label: "ROLE MUTATIONS", value: "DISABLED", note: "No in-app role editor" },
     ],
     features: [
-      { id: "registry-status", nav: "Registry status", title: "Review registry references", detail: "Inspect the asset, offering, and distribution references used by this fictional scenario.", href: "/explore#Auditor", action: "Open registry references", icon: Activity },
-      { id: "role-boundaries", nav: "Role boundaries", title: "Check access separation", detail: "Issuer, verifier, investor, and admin grants are stored separately and assigned by a trusted operator.", href: "/explore#Auditor", action: "Review authorization notes", icon: Users },
-      { id: "audit-limitations", nav: "Audit limitations", title: "Understand the audit trail", detail: "The demo shows committed state and synthetic records. It does not provide a legal, payment, or title audit.", href: "/explore#Auditor", action: "Read record limitations", icon: LockKeyhole },
+      { id: "role-management", nav: "User and role management", title: "Manage trusted roles", detail: "Grant or revoke workspace roles for existing Supabase Auth users.", href: "/explore#Auditor", action: "Read authorization notes", icon: Users },
+      { id: "audit-activity", nav: "Audit activity", title: "Inspect the workflow audit", detail: "Review append-only property, evidence, decision, proposal, and role events.", href: "/explore#Auditor", action: "Review audit limits", icon: Activity },
+      { id: "demo-boundaries", nav: "Demo boundaries", title: "Understand demo limitations", detail: "No real title, KYC, payment, token issuance, or legal determination is implemented.", href: "/explore#Auditor", action: "Read record limitations", icon: LockKeyhole },
     ],
     insights: [
       { label: "SYSTEM SCOPE", title: "Read-only operations view", body: "This app has no account manager, role-grant control, or protocol mutation action." },
@@ -117,9 +118,44 @@ const workspaces: Record<Role, Workspace> = {
 export default async function RolePage({ params }: { params: Promise<{ role: string }> }) {
   const { role: value } = await params;
   if (!isRole(value)) redirect("/login");
-  const { user } = await requireRole(value);
+  const { user, client } = await requireRole(value);
   const role = value;
   const workspace = workspaces[role];
+  const assetResult = await client.from("demo_assets").select("id,issuer_id,name,description,city,locality,property_type,area_sqft,created_at,asset_documents(id,document_type,version,file_name,mime_type,size_bytes,sha256,supersedes_id,created_at),asset_submissions(id,document_ids,manifest_sha256,submitted_at,asset_reviews(id,decision,rationale,reviewer_id,created_at)),offering_proposals(id,title,summary,rights_summary,created_at,offering_reviews(id,decision,rationale,reviewer_id,created_at))").order("created_at", { ascending: false });
+  const assets = assetResult.data ?? [];
+  const auditResult = role === "admin"
+    ? await client.from("workflow_audit_events").select("id,actor_role,event_type,target_id,details,created_at").order("created_at", { ascending: false }).limit(40)
+    : { data: [], error: null };
+  const latest = <T extends { created_at: string }>(items?: T[] | null) => items?.length ? [...items].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] : null;
+  const pendingAssetReviews = assets.flatMap((item) => item.asset_submissions ?? []).filter((submission) => !latest(submission.asset_reviews)).length;
+  const pendingOfferingReviews = assets.flatMap((item) => item.offering_proposals ?? []).filter((proposal) => !latest(proposal.offering_reviews)).length;
+  const dynamicMetrics: Record<Role, Metric[]> = {
+    issuer: [
+      { icon: Building2, label: "MY PROPERTIES", value: String(assets.length).padStart(2, "0"), note: "Fictional asset records" },
+      { icon: FileText, label: "EVIDENCE VERSIONS", value: String(assets.reduce((count, item) => count + (item.asset_documents?.length ?? 0), 0)).padStart(2, "0"), note: "Private uploaded files" },
+      { icon: FileCheck2, label: "SUBMISSIONS", value: String(assets.reduce((count, item) => count + (item.asset_submissions?.length ?? 0), 0)).padStart(2, "0"), note: "Sent for independent review" },
+      { icon: Landmark, label: "PROPOSALS", value: String(assets.reduce((count, item) => count + (item.offering_proposals?.length ?? 0), 0)).padStart(2, "0"), note: "Fictional placement records" },
+    ],
+    verifier: [
+      { icon: SearchCheck, label: "EVIDENCE QUEUE", value: String(pendingAssetReviews).padStart(2, "0"), note: "Waiting for a review" },
+      { icon: Landmark, label: "PROPOSAL QUEUE", value: String(pendingOfferingReviews).padStart(2, "0"), note: "Waiting for a review" },
+      { icon: FileText, label: "EVIDENCE RECORDS", value: String(assets.reduce((count, item) => count + (item.asset_documents?.length ?? 0), 0)).padStart(2, "0"), note: "Private review files" },
+      { icon: ShieldCheck, label: "SELF-REVIEW", value: "BLOCKED", note: "Separation of duties" },
+    ],
+    investor: [
+      { icon: Building2, label: "APPROVED ASSETS", value: String(assets.length).padStart(2, "0"), note: "Public demo records" },
+      { icon: FileText, label: "EVIDENCE COMMITMENTS", value: String(assets.reduce((count, item) => count + (item.asset_documents?.length ?? 0), 0)).padStart(2, "0"), note: "Metadata and hashes only" },
+      { icon: Landmark, label: "APPROVED PROPOSALS", value: String(assets.reduce((count, item) => count + (item.offering_proposals?.filter((proposal) => latest(proposal.offering_reviews)?.decision === "approved").length ?? 0), 0)).padStart(2, "0"), note: "No token or sale" },
+      { icon: SearchCheck, label: "RECEIPT CHECKER", value: "READY", note: "Local fictional proof" },
+    ],
+    admin: [
+      { icon: Building2, label: "ASSET RECORDS", value: String(assets.length).padStart(2, "0"), note: "Fictional workflow data" },
+      { icon: FileText, label: "EVIDENCE VERSIONS", value: String(assets.reduce((count, item) => count + (item.asset_documents?.length ?? 0), 0)).padStart(2, "0"), note: "Private files" },
+      { icon: ShieldCheck, label: "REVIEW EVENTS", value: String(assets.reduce((count, item) => count + item.asset_submissions?.reduce((total, submission) => total + (submission.asset_reviews?.length ?? 0), 0) + item.offering_proposals?.reduce((total, proposal) => total + (proposal.offering_reviews?.length ?? 0), 0), 0)).padStart(2, "0"), note: "Append-only decisions" },
+      { icon: Activity, label: "AUDIT EVENTS", value: String(auditResult.data?.length ?? 0).padStart(2, "0"), note: "Latest retained records" },
+    ],
+  };
+  const loadError = assetResult.error || auditResult.error;
 
   return (
     <div className="role-shell">
@@ -138,11 +174,8 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
         <div className="role-content">
           <div className="role-head"><span className="section-kicker">{workspace.eyebrow}</span><h1>{workspace.title}</h1><p>{workspace.summary}</p></div>
           <div className="role-context"><ShieldCheck size={19}/><span>This workspace shows features for your granted role. All property, offering, and receipt examples are synthetic.</span></div>
-          <div className="role-stat-grid">{workspace.metrics.map((metric) => <Metric key={metric.label} {...metric}/>)}</div>
-          <div className="role-layout">
-            <section className="role-panel"><div className="role-panel-head"><span className="section-kicker">{role.toUpperCase()} FEATURES</span><h2>Workspace tools</h2><p>Choose a feature assigned to this workspace.</p></div>{workspace.features.map((feature) => <Task key={feature.id} feature={feature}/>)}</section>
-            <div className="role-side">{workspace.insights.map((insight) => <section className="role-panel" key={insight.label}><span className="section-kicker">{insight.label}</span><h2>{insight.title}</h2><p>{insight.body}</p>{insight.value && <div className="role-fact"><span>DETAIL</span><b>{insight.value}</b></div>}</section>)}</div>
-          </div>
+          <div className="role-stat-grid">{dynamicMetrics[role].map((metric) => <Metric key={metric.label} {...metric}/>)}</div>
+          <RoleActions role={role} assets={assets} auditEvents={auditResult.data ?? []} workflowError={loadError ? "Role workflows are not installed yet. Apply supabase/migrations/20261129_role_workflows.sql to the connected Supabase project." : null}/>
         </div>
       </main>
     </div>
@@ -151,9 +184,4 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
 
 function Metric({ icon: IconComponent, label, value, note }: Metric) {
   return <div className="role-metric"><div><span>{label}</span><IconComponent size={19}/></div><strong>{value}</strong><small>{note}</small></div>;
-}
-
-function Task({ feature }: { feature: Feature }) {
-  const IconComponent = feature.icon;
-  return <article id={`feature-${feature.id}`} className="role-task"><span><IconComponent size={19}/></span><div><b>{feature.title}</b><small>{feature.detail}</small><Link className="role-link" href={feature.href}>{feature.action} <ArrowUpRight size={15}/></Link></div></article>;
 }

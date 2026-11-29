@@ -20,18 +20,28 @@ Open `http://localhost:3000` for the landing page. The public registry explorer 
 
 The app has issuer, verifier, investor, and admin dashboards at `/dashboard/issuer`, `/dashboard/verifier`, `/dashboard/investor`, and `/dashboard/admin`. Sign-in is at `/login`. The dashboards require a real Supabase Auth session and an operator-granted role. Each workspace displays only its role-specific tools; users must hold that exact role to open its route. Admin does not implicitly grant access to issuer, verifier, or investor workspaces. There is no self-service role selector or demo bypass. The public explorer remains available without signing in.
 
+The role workspaces now have working data-backed actions:
+
+- **Issuer:** create a fictional property, upload private evidence files, append document versions, submit a manifest for review, and propose fictional placement/rights text after an approval.
+- **Verifier:** open private evidence through short-lived links, append an approval/correction/rejection with a rationale, and independently review a proposal. Issuers cannot review their own assets.
+- **Investor:** view metadata and hashes only for approved demo records, use the existing research assistant, and check the local fictional receipt proof.
+- **Admin:** view the workflow audit and grant/revoke roles for existing Supabase Auth users.
+
+Document files are limited to PDF/PNG/JPEG/WebP and 10 MB, and stored in a private Supabase bucket. Corrections create a new version; review and audit entries are append-only. Demo proposal approval does not activate a token or create an investment offering.
+
 To enable sign-in:
 
-1. Create a Supabase project. Add its URL and **publishable** key as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Never put a service role key in these variables.
-2. Run [`supabase/migrations/20261128_user_roles.sql`](supabase/migrations/20261128_user_roles.sql) in the project's SQL editor. This creates a role table whose row-level security allows authenticated users to read only their own grants; browser users cannot insert or change grants.
-3. Create fictional demo users in Supabase Auth. As a trusted project operator in the SQL editor, grant each user the appropriate role, replacing the example UUID with that user's Auth UUID:
+1. Create a Supabase project. Add its URL and **publishable** key as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Never put a secret key in a `NEXT_PUBLIC_` variable.
+2. Run [`supabase/migrations/20261128_user_roles.sql`](supabase/migrations/20261128_user_roles.sql), then [`supabase/migrations/20261129_role_workflows.sql`](supabase/migrations/20261129_role_workflows.sql) in the project's SQL editor. The migrations create self-readable role grants, append-only workflow tables, RLS policies, and a private evidence bucket.
+3. Set `SUPABASE_SECRET_KEY` as a **server-only sensitive** environment variable in local `.env.local` and the deployment environment. It enables the admin role tools and must never use a `NEXT_PUBLIC_` name.
+4. Create fictional demo users in Supabase Auth. As a trusted project operator in the SQL editor, grant each user the appropriate role, replacing the example UUID with that user's Auth UUID:
 
 ```sql
 insert into public.user_roles (user_id, role)
 values ('00000000-0000-4000-8000-000000000001', 'issuer');
 ```
 
-Repeat for `verifier`, `investor`, and `admin` as needed. Restart `npm run dev` after changing `.env.local`. Dashboards show role-specific views of the same synthetic local scenario. Sign-in establishes workspace access but does not authorize protocol mutations or prove an investor's eligibility.
+Repeat for `verifier`, `investor`, and `admin` as needed. Restart `npm run dev` after changing `.env.local`. Use fictional demo data and synthetic files only: no real KYC, title documents, investor records, payment, or token sale is implemented. Sign-in establishes workspace access but does not authorize Solana transactions or prove an investor's eligibility.
 
 ## Optional live Solana read
 
