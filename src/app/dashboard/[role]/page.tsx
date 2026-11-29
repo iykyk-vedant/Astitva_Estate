@@ -121,7 +121,10 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
   const { user, client } = await requireRole(value);
   const role = value;
   const workspace = workspaces[role];
-  const assetResult = await client.from("demo_assets").select("id,issuer_id,name,description,city,locality,property_type,area_sqft,created_at,asset_documents(id,document_type,version,file_name,mime_type,size_bytes,sha256,supersedes_id,created_at),asset_submissions(id,document_ids,manifest_sha256,submitted_at,asset_reviews(id,decision,rationale,reviewer_id,created_at)),offering_proposals(id,title,summary,rights_summary,created_at,offering_reviews(id,decision,rationale,reviewer_id,created_at))").order("created_at", { ascending: false });
+  let assetQuery = client.from("demo_assets").select("id,issuer_id,name,description,city,locality,property_type,area_sqft,created_at,asset_documents(id,document_type,version,file_name,mime_type,size_bytes,sha256,supersedes_id,created_at),asset_submissions(id,document_ids,manifest_sha256,submitted_at,asset_reviews(id,decision,rationale,reviewer_id,created_at)),offering_proposals(id,title,summary,rights_summary,created_at,offering_reviews(id,decision,rationale,reviewer_id,created_at))");
+  if (role === "issuer") assetQuery = assetQuery.eq("issuer_id", user.id);
+  if (role === "verifier") assetQuery = assetQuery.neq("issuer_id", user.id);
+  const assetResult = await assetQuery.order("created_at", { ascending: false });
   const assets = assetResult.data ?? [];
   const auditResult = role === "admin"
     ? await client.from("workflow_audit_events").select("id,actor_role,event_type,target_id,details,created_at").order("created_at", { ascending: false }).limit(40)
