@@ -124,7 +124,6 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
   const workspace = workspaces[role];
   let assetQuery = client.from("demo_assets").select("id,issuer_id,name,description,city,locality,property_type,area_sqft,created_at,asset_documents(id,document_type,version,file_name,mime_type,size_bytes,sha256,supersedes_id,created_at),asset_submissions(id,document_ids,manifest_sha256,submitted_at,asset_reviews(id,decision,rationale,reviewer_id,created_at)),offering_proposals(id,title,summary,rights_summary,created_at,offering_reviews(id,decision,rationale,reviewer_id,created_at))");
   if (role === "issuer") assetQuery = assetQuery.eq("issuer_id", user.id);
-  if (role === "verifier") assetQuery = assetQuery.neq("issuer_id", user.id);
   const assetResult = await assetQuery.order("created_at", { ascending: false });
   const assets = assetResult.data ?? [];
   const auditResult = role === "admin"
@@ -134,8 +133,8 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
     ? await client.from("demo_interest_requests").select("proposal_id").eq("investor_id", user.id)
     : { data: [], error: null };
   const latest = <T extends { created_at: string }>(items?: T[] | null) => items?.length ? [...items].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] : null;
-  const pendingAssetReviews = assets.flatMap((item) => item.asset_submissions ?? []).filter((submission) => !latest(submission.asset_reviews)).length;
-  const pendingOfferingReviews = assets.flatMap((item) => item.offering_proposals ?? []).filter((proposal) => !latest(proposal.offering_reviews)).length;
+  const pendingAssetReviews = assets.filter((item) => item.issuer_id !== user.id).flatMap((item) => item.asset_submissions ?? []).filter((submission) => !latest(submission.asset_reviews)).length;
+  const pendingOfferingReviews = assets.filter((item) => item.issuer_id !== user.id).flatMap((item) => item.offering_proposals ?? []).filter((proposal) => !latest(proposal.offering_reviews)).length;
   const dynamicMetrics: Record<Role, Metric[]> = {
     issuer: [
       { icon: Building2, label: "MY PROPERTIES", value: String(assets.length).padStart(2, "0"), note: "Illustrative asset records" },
@@ -182,7 +181,7 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
           <div className="role-head"><span className="section-kicker">{workspace.eyebrow}</span><h1>{workspace.title}</h1><p>{workspace.summary}</p></div>
           <div className="role-context"><ShieldCheck size={19}/><span>This workspace is tailored to your assigned role. Illustrative records are clearly identified; live chain data is shown separately.</span></div>
           <div className="role-stat-grid">{dynamicMetrics[role].map((metric) => <Metric key={metric.label} {...metric}/>)}</div>
-          <RoleActions role={role} assets={assets} auditEvents={auditResult.data ?? []} interestProposalIds={(interestResult.data ?? []).map((row) => row.proposal_id)} workflowError={loadError ? "Role workflows are not installed yet. Apply all migrations in supabase/migrations to the connected Supabase project." : null}/>
+          <RoleActions role={role} userId={user.id} assets={assets} auditEvents={auditResult.data ?? []} interestProposalIds={(interestResult.data ?? []).map((row) => row.proposal_id)} workflowError={loadError ? "Role workflows are not installed yet. Apply all migrations in supabase/migrations to the connected Supabase project." : null}/>
         </div>
       </main>
     </div>

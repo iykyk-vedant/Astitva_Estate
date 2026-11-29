@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, FileCheck2, FileText, SearchCheck, ShieldCheck, Upload, Users } from "lucide-react";
+import { ArrowUpRight, Building2, FileCheck2, FileText, SearchCheck, ShieldCheck, Upload, Users } from "lucide-react";
 import type { Role } from "../../lib/auth/roles";
 import { PollarWallet } from "./pollar-wallet";
 
@@ -14,7 +14,7 @@ type Proposal = { id: string; title: string; summary: string; rights_summary: st
 type Asset = { id: string; issuer_id: string; name: string; description: string; city: string; locality: string; property_type: string; area_sqft: number; created_at: string; asset_documents: Doc[]; asset_submissions: Submission[]; offering_proposals: Proposal[] };
 type AuditEvent = { id: number; actor_role: string; event_type: string; target_id: string | null; details: Record<string, unknown>; created_at: string };
 type UserRow = { id: string; email: string; roles: string[] };
-type Props = { role: Role; assets: Asset[]; auditEvents?: AuditEvent[]; interestProposalIds?: string[]; workflowError?: string | null };
+type Props = { role: Role; userId: string; assets: Asset[]; auditEvents?: AuditEvent[]; interestProposalIds?: string[]; workflowError?: string | null };
 
 const issuerEvidenceChecklist = [
   { type: "property_card", label: "Property card / survey extract", required: true },
@@ -28,10 +28,10 @@ const issuerEvidenceChecklist = [
   { type: "lease_agreement", label: "Lease / rent roll placeholder", required: false },
 ] as const;
 
-export function RoleActions({ role, assets, auditEvents = [], interestProposalIds = [], workflowError }: Props) {
+export function RoleActions({ role, userId, assets, auditEvents = [], interestProposalIds = [], workflowError }: Props) {
   if (workflowError) return <div className="role-action-error" role="alert">{workflowError}</div>;
   if (role === "issuer") return <IssuerActions assets={assets}/>;
-  if (role === "verifier") return <VerifierActions assets={assets}/>;
+  if (role === "verifier") return <VerifierActions assets={assets} viewerId={userId}/>;
   if (role === "investor") return <InvestorActions assets={assets} interestProposalIds={interestProposalIds}/>;
   return <AdminActions events={auditEvents}/>;
 }
@@ -145,12 +145,13 @@ function IssuerActions({ assets }: { assets: Asset[] }) {
   </div>;
 }
 
-function VerifierActions({ assets }: { assets: Asset[] }) {
+function VerifierActions({ assets, viewerId }: { assets: Asset[]; viewerId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const submissions = useMemo(() => assets.flatMap((asset) => (asset.asset_submissions ?? []).map((submission) => ({ asset, submission, review: latest(submission.asset_reviews) }))).sort((a, b) => b.submission.submitted_at.localeCompare(a.submission.submitted_at)), [assets]);
   const pending = submissions.filter((item) => !item.review);
+  const intake = assets.filter((asset) => !asset.asset_submissions?.length);
   const proposals = assets.flatMap((asset) => (asset.offering_proposals ?? []).map((proposal) => ({ asset, proposal, review: latest(proposal.offering_reviews) }))).filter((item) => !item.review);
 
   async function reviewAsset(assetId: string, submissionId: string, form: HTMLFormElement) {
@@ -174,16 +175,30 @@ function VerifierActions({ assets }: { assets: Asset[] }) {
   }
 
   return <div className="role-action-stack">
+    <section className="role-action-panel" id="feature-property-intake">
+      <div className="role-record-head"><Header icon={Building2} title="Issuer property intake" detail="Property records appear here as soon as an issuer creates them. Evidence review opens after the issuer uploads the required checklist and submits it."/><button className="role-action-button secondary" onClick={() => router.refresh()}>Refresh queue</button></div>
+      {intake.length === 0 ? <Empty>No properties are waiting for an evidence checklist.</Empty> : intake.map((asset) => {
+        const isOwnAsset = asset.issuer_id === viewerId;
+        return <article className="role-record" key={asset.id}>
+          <div className="role-record-head"><div><h3>{asset.name}</h3><p>{asset.city} · {asset.locality} · {asset.property_type} · {Number(asset.area_sqft).toLocaleString()} sq ft</p></div><Status value={isOwnAsset ? "own_record" : "awaiting_evidence"}/></div>
+          {asset.description && <p className="role-action-hint">{asset.description}</p>}
+          <p className="role-action-hint">Created {date(asset.created_at)} · no evidence packet has been submitted for review yet.</p>
+          {isOwnAsset && <p className="role-action-warning">This record belongs to your account. A different verifier must perform the review.</p>}
+        </article>;
+      })}
+    </section>
     <section className="role-action-panel" id="feature-valuation-review"><Header icon={SearchCheck} title="Evidence review queue" detail="Review submitted versions, inspect private files, and append a scoped decision. Issuers cannot review their own assets."/>
       {pending.length === 0 ? <Empty>No evidence submissions are waiting for review.</Empty> : pending.map(({ asset, submission }) => <article className="role-record" key={submission.id}>
-        <div className="role-record-head"><div><h3>{asset.name}</h3><p>{asset.city} · {asset.locality} · {submission.document_ids.length} versioned document(s)</p></div><Status value="awaiting_review"/></div>
+        <div className="role-record-head"><div><h3>{asset.name}</h3><p>{asset.city} · {asset.locality} · {asset.property_type} · {Number(asset.area_sqft).toLocaleString()} sq ft · {submission.document_ids.length} versioned document(s)</p></div><Status value="awaiting_review"/></div>
+        {asset.description && <p className="role-action-hint">{asset.description}</p>}
         <div className="role-fact"><span>SUBMISSION MANIFEST</span><code>{submission.manifest_sha256}</code></div>
         <div className="role-doc-list">{(asset.asset_documents ?? []).filter((doc) => submission.document_ids.includes(doc.id)).map((doc) => <div className="role-doc-row" key={doc.id}><span>{doc.document_type.replaceAll("_", " ")} · v{doc.version} · {doc.file_name}</span><a href={`/api/assets/${asset.id}/documents/${doc.id}/download`} target="_blank" rel="noreferrer">Open private file ↗</a><code>SHA-256 · {doc.sha256}</code></div>)}</div>
-        <form className="role-action-form" onSubmit={(event) => { event.preventDefault(); void reviewAsset(asset.id, submission.id, event.currentTarget); }}>
+        {asset.issuer_id === viewerId ? <p className="role-action-warning">This is your property record. Self-review is disabled; sign in with a separate verifier account to review it.</p> :
+          <form className="role-action-form" onSubmit={(event) => { event.preventDefault(); void reviewAsset(asset.id, submission.id, event.currentTarget); }}>
           <Field label="Decision"><select className="role-action-input" name="decision"><option value="approved">Approve this evidence submission</option><option value="changes_requested">Request a correction</option><option value="rejected">Reject this submission</option></select></Field>
           <Field label="Review rationale · at least 10 characters"><textarea className="role-action-input" name="rationale" minLength={10} maxLength={2000} rows={3} required placeholder="Describe the review scope and any findings."/></Field>
           <button className="role-action-button" disabled={busy}>Append evidence review</button>
-        </form>
+        </form>}
       </article>)}
     </section>
     <section className="role-action-panel" id="feature-offering-review"><Header icon={FileCheck2} title="Placement proposal reviews" detail="Review issuer proposal descriptions and rights summaries. Approval records do not activate a token or an investment offering."/>
