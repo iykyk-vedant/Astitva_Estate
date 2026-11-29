@@ -18,7 +18,7 @@ Open `http://localhost:3000` for the landing page. The public registry explorer 
 
 ## Role sign-in and workspaces
 
-The app has issuer, verifier, investor, and admin dashboards at `/dashboard/issuer`, `/dashboard/verifier`, `/dashboard/investor`, and `/dashboard/admin`. Sign-in is at `/login`. The dashboards require a real Supabase Auth session and an operator-granted role. There is no self-service role selector or demo bypass. An admin grant can view each workspace. The public explorer remains available without signing in.
+The app has issuer, verifier, investor, and admin dashboards at `/dashboard/issuer`, `/dashboard/verifier`, `/dashboard/investor`, and `/dashboard/admin`. Sign-in is at `/login`. The dashboards require a real Supabase Auth session and an operator-granted role. Each workspace displays only its role-specific tools; users must hold that exact role to open its route. Admin does not implicitly grant access to issuer, verifier, or investor workspaces. There is no self-service role selector or demo bypass. The public explorer remains available without signing in.
 
 To enable sign-in:
 
@@ -31,7 +31,7 @@ insert into public.user_roles (user_id, role)
 values ('00000000-0000-4000-8000-000000000001', 'issuer');
 ```
 
-Repeat for `verifier`, `investor`, and `admin` as needed. Restart `npm run dev` after changing `.env.local`. Dashboard data is the same synthetic local scenario for every role; sign-in establishes access boundaries but does not authorize protocol mutations or prove an investor's eligibility.
+Repeat for `verifier`, `investor`, and `admin` as needed. Restart `npm run dev` after changing `.env.local`. Dashboards show role-specific views of the same synthetic local scenario. Sign-in establishes workspace access but does not authorize protocol mutations or prove an investor's eligibility.
 
 ## Optional live Solana read
 

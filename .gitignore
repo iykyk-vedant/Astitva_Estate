@@ -6,4 +6,8 @@ sdk/dist/
 .env
 .env.local
 .env.*.local
+
+.vercel
+supabase/.temp/
+.env*
 !.env.example

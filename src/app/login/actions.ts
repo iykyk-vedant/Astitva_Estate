@@ -16,7 +16,7 @@ export async function signIn(formData: FormData) {
   if (grantError || granted.length === 0) { await client.auth.signOut(); redirect("/login?error=role"); }
   const requested = String(formData.get("next") ?? "");
   const match = /^\/dashboard\/(issuer|verifier|investor|admin)$/.exec(requested);
-  if (match && (granted.includes(match[1] as typeof granted[number]) || granted.includes("admin"))) redirect(requested);
+  if (match && granted.includes(match[1] as typeof granted[number])) redirect(requested);
   redirect(roleHome[granted[0]]);
 }
 
